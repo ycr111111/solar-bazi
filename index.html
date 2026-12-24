@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>向阳历 · SolarBazi — 东方节气与个人运势决策助手</title>
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <!-- 背景阳光光晕层 -->
+  <div class="sun-backdrop" aria-hidden="true">
+    <div class="sun-orb sun-orb-1"></div>
+    <div class="sun-orb sun-orb-2"></div>
+    <div class="sun-orb sun-orb-3"></div>
+  </div>
+
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" id="brandMascot" aria-hidden="true">
+          <svg viewBox="0 0 60 60" width="48" height="48" fill="none">
+            <rect width="60" height="60" fill="#1668B2" />
+            <circle cx="17.5" cy="31" r="13.5" fill="#FAF2E3" />
+            <circle cx="42.5" cy="31.5" r="13.5" fill="#FAF2E3" />
+            <circle class="mascot-pupil" data-cx="21.5" data-cy="26" cx="21.5" cy="26" r="5.5" fill="#202630" />
+            <circle class="mascot-pupil" data-cx="46.5" data-cy="27" cx="46.5" cy="27" r="5.5" fill="#202630" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">向阳历 <span class="brand-sub-en">SolarBazi</span></h1>
+          <p class="brand-desc">东方节气星图 · 全国 3,251 县区真太阳时与流年节律</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="profile-picker">
+          <select id="savedProfileSelect" aria-label="已保存档案">
+            <option value="">切换已存档案…</option>
+          </select>
+          <button id="btnSaveProfile" class="btn btn-soft" type="button" title="保存当前出生信息到本地">保存档案</button>
+        </div>
+        <button id="btnShareLink" class="btn btn-soft" type="button">🔗 复制分享链接</button>
+        <button id="btnExportCard" class="btn btn-sun-outline" type="button">生成分享卡</button>
+        <button id="btnCopyPromptTop" class="btn btn-sun" type="button">复制 AI Prompt</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- 好友内测欢迎引导条（可一键关闭） -->
+    <div id="welcomeNotice" class="welcome-notice">
+      <div class="welcome-notice-text">
+        <strong>欢迎体验「向阳历」测试版</strong>
+        在下方填入你的出生年月日时与出生地（支持全国 3,251 个县区真太阳时），即可生成专属命盘、年度流月曲线、双人合盘与 AI 深度解答（生辰仅保存在你的本地浏览器）。
+      </div>
+      <button type="button" class="welcome-close" id="btnCloseNotice" aria-label="关闭提示">知道了</button>
+    </div>
+
+    <!-- 主功能模式切换：个人命盘 / 双人合盘 -->
+    <nav class="mode-tabs" aria-label="主功能切换">
+      <button type="button" class="mode-tab active" data-mode="single" id="tabModeSingle">
+        <span>☀ 个人命盘与流年</span>
+        <small>精准排盘 · 换运日历</small>
+      </button>
+      <button type="button" class="mode-tab" data-mode="pair" id="tabModePair">
+        <span>💞 双人向阳合盘</span>
+        <small>伴侣 · 合伙 · 挚友</small>
+      </button>
+    </nav>
+
+    <!-- ================= 视图 A：个人命盘 ================= -->
+    <div id="singleView" class="view-stack">
+    <!-- 输入表单卡 -->
+    <section class="card input-card">
+      <div class="card-head">
+        <div>
+          <span class="pill pill-sun">Step 1 · 出生信息</span>
+          <h2 class="card-title">输入生辰，点亮你的专属节气星图</h2>
+        </div>
+        <div class="calendar-switch" role="tablist" aria-label="历法选择">
+          <button type="button" class="switch-btn active" data-cal="lunar" id="btnCalLunar">农历</button>
+          <button type="button" class="switch-btn" data-cal="solar" id="btnCalSolar">公历</button>
+        </div>
+      </div>
+
+      <form id="baziForm" class="form-grid" autocomplete="off">
+        <div class="field">
+          <label for="inputName">称呼 / 档案名</label>
+          <input id="inputName" type="text" value="" placeholder="输入昵称，如：我自己" />
+        </div>
+
+        <div class="field">
+          <label>性别（定大运顺逆）</label>
+          <div class="gender-group">
+            <label class="radio-pill">
+              <input type="radio" name="gender" value="female" checked />
+              <span>女 · 坤造</span>
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="gender" value="male" />
+              <span>男 · 乾造</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field field-date-group">
+          <label>出生年月日</label>
+          <div class="inline-inputs">
+            <input id="inputYear" type="number" min="1901" max="2099" value="" placeholder="如 1995" aria-label="年" />
+            <span class="unit">年</span>
+            <input id="inputMonth" type="number" min="1" max="12" value="" placeholder="月" aria-label="月" />
+            <span class="unit">月</span>
+            <input id="inputDay" type="number" min="1" max="31" value="" placeholder="日" aria-label="日" />
+            <span class="unit">日</span>
+            <label class="leap-check" id="leapWrap" title="若该年有对应闰月可勾选">
+              <input id="inputLeap" type="checkbox" />
+              <span>闰月</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>出生时刻（24小时制）</label>
+          <div class="inline-inputs">
+            <input id="inputHour" type="number" min="0" max="23" value="" placeholder="时" aria-label="时" />
+            <span class="unit">时</span>
+            <input id="inputMinute" type="number" min="0" max="59" value="" placeholder="分" aria-label="分" />
+            <span class="unit">分</span>
+          </div>
+        </div>
+
+        <div class="field field-city">
+          <label for="inputCity">出生地点（全国 3200+ 县级以上地区）</label>
+          <div class="city-combo">
+            <input id="inputCity" type="text" value="" placeholder="搜索省/市/县/区，如 北京、大理、海淀、成都" />
+            <div id="cityDropdown" class="city-dropdown hidden"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inputLon">经度（选地点自动填入）</label>
+          <div class="inline-inputs">
+            <input id="inputLon" type="number" step="0.01" min="-180" max="180" value="" placeholder="120.00" />
+            <span class="unit">°E</span>
+            <label class="tst-check">
+              <input id="inputUseTST" type="checkbox" checked />
+              <span>真太阳时</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inputTargetYear">重点查看流年</label>
+          <div class="inline-inputs">
+            <input id="inputTargetYear" type="number" min="1950" max="2060" value="2027" />
+            <span class="unit">年</span>
+          </div>
+        </div>
+
+        <div class="field field-submit">
+          <div class="submit-btn-group">
+            <button type="submit" class="btn btn-sun btn-lg">
+              <span>生成我的向阳星图</span>
+            </button>
+            <button type="button" id="btnResetSingle" class="btn btn-soft btn-reset" title="清空当前输入与排盘结果">清空</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- 个人盘空状态引导卡（未填写生辰时展示） -->
+    <section id="singleEmptyState" class="card empty-state-card">
+      <div class="empty-mascot" aria-hidden="true">
+        <svg viewBox="0 0 120 90" width="96" height="72" fill="none">
+          <rect width="120" height="90" rx="22" fill="#1668B2" />
+          <circle cx="38" cy="46" r="22" fill="#FAF2E3" />
+          <circle cx="82" cy="47" r="22" fill="#FAF2E3" />
+          <circle cx="45" cy="39" r="9" fill="#202630" />
+          <circle cx="89" cy="40" r="9" fill="#202630" />
+        </svg>
+      </div>
+      <h3>填好上方出生信息，点亮你的专属星图</h3>
+      <p>支持 1901–2100 精准农历/公历互转、全国 3,251 个县区真太阳时校准、临界时辰双盘对比、年度 12 流月曲线与 AI 深度解答。</p>
+      <div class="empty-chips">
+        <span>精准真太阳时</span>
+        <span>临界时辰提醒</span>
+        <span>12 流月能量曲线</span>
+        <span>本地隐私零上传</span>
+      </div>
+    </section>
+
+    <!-- 临界时辰自动预警横幅 -->
+    <section id="boundaryBanner" class="boundary-banner hidden" role="region" aria-label="临界时辰校对提醒"></section>
+
+    <!-- 结果主区域（默认隐藏，填写后展示） -->
+    <div id="resultRoot" class="result-stack hidden">
+      <!-- 1. 四柱命盘卡 -->
+      <section class="card chart-card">
+        <div class="card-head">
+          <div>
+            <span class="pill pill-coral">四柱命盘 · 东方星图</span>
+            <h2 class="card-title" id="chartHeadline">命盘核心结构</h2>
+          </div>
+          <div class="meta-badges" id="chartMetaBadges"></div>
+        </div>
+
+        <div class="pillars-grid" id="pillarsGrid"></div>
+
+        <div class="calendar-meta-strip" id="calendarMetaStrip"></div>
+      </section>
+
+      <!-- 2. 五行能量 & 格局喜忌 & 刑冲合害 -->
+      <section class="two-col-grid">
+        <div class="card">
+          <div class="card-head compact">
+            <div>
+              <span class="pill pill-gold">五行分布</span>
+              <h3 class="card-title sm">能量平衡与喜忌参考</h3>
+            </div>
+            <span class="strength-chip" id="strengthChip"></span>
+          </div>
+          <div class="elements-bars" id="elementsBars"></div>
+          <div class="favorable-box" id="favorableBox"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head compact">
+            <div>
+              <span class="pill pill-mint">原局互动</span>
+              <h3 class="card-title sm">刑冲合害与气场特征</h3>
+            </div>
+          </div>
+          <div class="relations-list" id="relationsList"></div>
+          <div class="climate-note" id="climateNote"></div>
+        </div>
+      </section>
+
+      <!-- 3. 全盘四维治愈解读 -->
+      <section class="card">
+        <div class="card-head compact">
+          <div>
+            <span class="pill pill-sun">全盘画像</span>
+            <h3 class="card-title sm">你的天赋底色与生活支点</h3>
+          </div>
+        </div>
+        <div class="insights-grid" id="insightsGrid"></div>
+      </section>
+
+      <!-- 4. 十年大运时间轴 -->
+      <section class="card">
+        <div class="card-head compact">
+          <div>
+            <span class="pill pill-sky">大运长河</span>
+            <h3 class="card-title sm">十年大运走势（点击可预览该步大运流年）</h3>
+          </div>
+          <div class="dayun-meta" id="dayunMeta"></div>
+        </div>
+        <div class="dayun-track" id="dayunTrack"></div>
+      </section>
+
+      <!-- 5. 年度 & 12流月向阳能量日历（核心模块） -->
+      <section class="card fortune-card">
+        <div class="card-head">
+          <div>
+            <span class="pill pill-coral">向阳运势日历</span>
+            <h2 class="card-title" id="fortuneTitle">2027 丁未年 · 详细节奏指南</h2>
+          </div>
+          <div class="year-pills" id="yearQuickPills"></div>
+        </div>
+
+        <!-- 换运提醒 -->
+        <div id="switchYearAlert" class="switch-alert hidden"></div>
+
+        <!-- 年度总览与SVG能量曲线 -->
+        <div class="fortune-overview">
+          <div class="fortune-summary-box" id="fortuneSummaryBox"></div>
+          <div class="fortune-chart-box">
+            <div class="chart-box-head">
+              <span class="chart-box-title">全年 12 流月能量曲线（点击节点定位月份）</span>
+              <span class="chart-box-legend">
+                <i class="dot dot-high"></i> 高光顺风
+                <i class="dot dot-mid"></i> 平稳务实
+                <i class="dot dot-low"></i> 高压休整
+              </span>
+            </div>
+            <div id="monthlyChartSvg" class="svg-chart-wrap"></div>
+          </div>
+        </div>
+
+        <!-- 年度四维行动建议 -->
+        <div class="aspects-grid" id="yearAspectsGrid"></div>
+
+        <!-- 12 流月卡片与复盘打卡 -->
+        <div class="months-section-head">
+          <h3>逐月节气日历 · 行动与复盘打卡</h3>
+          <p>按精确节气划分公历区间，点击「记录复盘」可写下本月真实体验并保存在本地浏览器</p>
+        </div>
+        <div class="months-grid" id="monthsGrid"></div>
+      </section>
+    </div>
+    </div><!-- /#singleView -->
+
+    <!-- ================= 视图 B：双人向阳合盘 ================= -->
+    <div id="pairView" class="view-stack hidden">
+      <!-- 合盘输入卡 -->
+      <section class="card pair-input-card">
+        <div class="card-head">
+          <div>
+            <span class="pill pill-coral">双人向阳合盘 · 关系决策引擎</span>
+            <h2 class="card-title">五行互补 · 宫位感应 · 年度双人同频曲线</h2>
+          </div>
+          <div class="scene-switch" id="pairSceneSwitch" role="tablist" aria-label="合盘场景">
+            <button type="button" class="switch-btn active" data-scene="love">💞 感情伴侣</button>
+            <button type="button" class="switch-btn" data-scene="business">🤝 事业合伙</button>
+            <button type="button" class="switch-btn" data-scene="friend">🌿 挚友家人</button>
+          </div>
+        </div>
+
+        <div class="pair-setup-grid">
+          <!-- 甲方同步摘要 -->
+          <div class="pair-person-box is-a">
+            <div class="pair-person-head">
+              <span class="person-tag tag-a">甲方 · 主盘</span>
+              <button type="button" class="btn-link" id="btnEditPersonA">返回修改甲方信息 →</button>
+            </div>
+            <div id="pairPersonASummary" class="person-a-summary"></div>
+          </div>
+
+          <!-- 乙方完整录入 -->
+          <form id="pairForm" class="pair-person-box is-b" autocomplete="off">
+            <div class="pair-person-head">
+              <span class="person-tag tag-b">乙方 · 对方信息</span>
+              <div class="pair-b-tools">
+                <select id="pairSavedBSelect" aria-label="从已存档案导入乙方">
+                  <option value="">导入已存档案…</option>
+                </select>
+                <div class="calendar-switch mini">
+                  <button type="button" class="switch-btn active" data-bcal="lunar" id="btnBCalLunar">农历</button>
+                  <button type="button" class="switch-btn" data-bcal="solar" id="btnBCalSolar">公历</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pair-b-grid">
+              <div class="field">
+                <label for="inputBName">对方称呼</label>
+                <input id="inputBName" type="text" value="" placeholder="输入称呼，如：伴侣 / 合伙人" />
+              </div>
+              <div class="field">
+                <label>对方性别</label>
+                <div class="gender-group">
+                  <label class="radio-pill">
+                    <input type="radio" name="genderB" value="male" checked />
+                    <span>男 · 乾造</span>
+                  </label>
+                  <label class="radio-pill">
+                    <input type="radio" name="genderB" value="female" />
+                    <span>女 · 坤造</span>
+                  </label>
+                </div>
+              </div>
+              <div class="field span-2">
+                <label>出生年月日</label>
+                <div class="inline-inputs">
+                  <input id="inputBYear" type="number" min="1901" max="2099" value="" placeholder="如 1996" aria-label="对方年" />
+                  <span class="unit">年</span>
+                  <input id="inputBMonth" type="number" min="1" max="12" value="" placeholder="月" aria-label="对方月" />
+                  <span class="unit">月</span>
+                  <input id="inputBDay" type="number" min="1" max="31" value="" placeholder="日" aria-label="对方日" />
+                  <span class="unit">日</span>
+                  <label class="leap-check" id="leapBWrap">
+                    <input id="inputBLeap" type="checkbox" />
+                    <span>闰月</span>
+                  </label>
+                </div>
+              </div>
+              <div class="field">
+                <label>出生时刻</label>
+                <div class="inline-inputs">
+                  <input id="inputBHour" type="number" min="0" max="23" value="" placeholder="时" aria-label="对方时" />
+                  <span class="unit">时</span>
+                  <input id="inputBMinute" type="number" min="0" max="59" value="" placeholder="分" aria-label="对方分" />
+                  <span class="unit">分</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="inputBLon">经度 / 真太阳时</label>
+                <div class="inline-inputs">
+                  <input id="inputBLon" type="number" step="0.01" min="-180" max="180" value="" placeholder="120.00" />
+                  <span class="unit">°E</span>
+                  <label class="tst-check">
+                    <input id="inputBUseTST" type="checkbox" checked />
+                    <span>真太阳时</span>
+                  </label>
+                </div>
+              </div>
+              <div class="field span-2">
+                <label for="inputBCity">对方出生地点（全国 3200+ 县级以上地区）</label>
+                <div class="city-combo" id="cityBCombo">
+                  <input id="inputBCity" type="text" value="" placeholder="搜索省/市/县/区，如 上海、杭州、南山、成都" />
+                  <div id="cityBDropdown" class="city-dropdown hidden"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pair-submit-row">
+              <div class="pair-year-inline">
+                <label for="inputPairYear">合看年份</label>
+                <input id="inputPairYear" type="number" min="1950" max="2060" value="2027" />
+              </div>
+              <button type="button" class="btn btn-soft" id="btnResetPairB">清空</button>
+              <button type="button" class="btn btn-soft" id="btnSaveProfileB">保存对方档案</button>
+              <button type="submit" class="btn btn-sun">生成双人合盘报告</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 合盘空状态引导卡 -->
+      <section id="pairEmptyState" class="card empty-state-card">
+        <h3>填好甲乙双方出生信息，解锁双人向阳合盘</h3>
+        <p>支持感情伴侣、事业合伙、挚友家人三大场景，自动计算五行双向滋养、日柱宫位感应与年度 12 流月同频曲线。</p>
+      </section>
+
+      <!-- 合盘结果容器（默认隐藏，生成后展示） -->
+      <div id="pairResultRoot" class="view-stack hidden">
+      <!-- 合盘结果英雄卡 -->
+      <section class="card pair-hero-card" id="pairHeroCard"></section>
+
+      <!-- 五维得分 + 五行双向滋养 -->
+      <section class="two-col-grid">
+        <div class="card">
+          <div class="card-head compact">
+            <div>
+              <span class="pill pill-sun">五维量化</span>
+              <h3 class="card-title sm">合盘契合度维度拆解</h3>
+            </div>
+          </div>
+          <div id="pairDimensionsBox" class="elements-bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head compact">
+            <div>
+              <span class="pill pill-mint">五行互补</span>
+              <h3 class="card-title sm">双向能量滋养流向</h3>
+            </div>
+            <span class="strength-chip" id="pairCompTag"></span>
+          </div>
+          <div id="pairComplementBox"></div>
+        </div>
+      </section>
+
+      <!-- 交叉刑冲合害 + 角色分工 -->
+      <section class="two-col-grid">
+        <div class="card">
+          <div class="card-head compact">
+            <div>
+              <span class="pill pill-coral">干支交织</span>
+              <h3 class="card-title sm">日柱感应与四柱交叉互动</h3>
+            </div>
+          </div>
+          <div id="pairCrossList" class="relations-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head compact">
+            <div>
+              <span class="pill pill-gold">角色适配</span>
+              <h3 class="card-title sm">十神优势分工与相处策略</h3>
+            </div>
+          </div>
+          <div id="pairRolesBox"></div>
+        </div>
+      </section>
+
+      <!-- 闪光点 & 避坑指南 -->
+      <section class="card">
+        <div class="card-head compact">
+          <div>
+            <span class="pill pill-sun">关系锦囊</span>
+            <h3 class="card-title sm">加分甜度亮点 & 相处避坑指南</h3>
+          </div>
+        </div>
+        <div id="pairAdviceGrid" class="insights-grid"></div>
+      </section>
+
+      <!-- 双人年度 12 流月同频曲线 -->
+      <section class="card">
+        <div class="card-head compact">
+          <div>
+            <span class="pill pill-sky">岁运同频</span>
+            <h3 class="card-title sm" id="pairTimingTitle">2027年 双人 12 流月能量叠加曲线</h3>
+          </div>
+          <div class="chart-box-legend" id="pairTimingLegend"></div>
+        </div>
+        <div id="pairTimingSvg" class="svg-chart-wrap pair-svg-box"></div>
+        <div id="pairMonthsStrip" class="pair-months-strip"></div>
+      </section>
+      </div><!-- /#pairResultRoot -->
+    </div><!-- /#pairView -->
+
+      <!-- 6. 向阳 AI 协同对话工作台（生成命盘后自动显示） -->
+      <section class="card prompt-card hidden" id="aiWorkbench">
+        <div class="card-head compact">
+          <div>
+            <div class="ai-context-row">
+              <span class="pill pill-gold">向阳 AI 对话工作台</span>
+              <div class="calendar-switch mini" id="aiContextSwitch">
+                <button type="button" class="switch-btn active" data-aictx="single" id="btnAiCtxSingle">单人命盘</button>
+                <button type="button" class="switch-btn" data-aictx="pair" id="btnAiCtxPair">双人合盘</button>
+              </div>
+            </div>
+            <h3 class="card-title sm" id="aiWorkbenchTitle">基于精准命盘直接提问 · 即时定制解答</h3>
+          </div>
+          <div class="ai-head-actions">
+            <span class="ai-mode-badge" id="aiModeBadge">☀ 内置向阳顾问（免费离线）</span>
+            <button id="btnToggleApiConfig" class="btn btn-soft" type="button">⚙ 连接真实大模型</button>
+            <button id="btnTogglePromptDrawer" class="btn btn-sun-outline" type="button">查看 / 复制 Prompt</button>
+          </div>
+        </div>
+
+        <!-- 可选：真实大模型 API 配置抽屉（仅存于本地浏览器） -->
+        <div id="apiConfigDrawer" class="api-config-drawer hidden">
+          <div class="api-config-head">
+            <strong>连接真实 AI 大模型（Key 仅保存在你的浏览器本地）</strong>
+            <span class="api-hint">支持流式打字机实时解答 · 推荐 DeepSeek-V3 / R1 深度推理</span>
+          </div>
+          <div class="api-presets">
+            <button type="button" class="preset-btn" data-preset="deepseek">DeepSeek-V3（快速均衡）</button>
+            <button type="button" class="preset-btn" data-preset="deepseek_r1">DeepSeek-R1（深度思考）</button>
+            <button type="button" class="preset-btn" data-preset="siliconflow">硅基流动</button>
+            <button type="button" class="preset-btn" data-preset="qwen">通义千问</button>
+            <button type="button" class="preset-btn" data-preset="gemini">Gemini</button>
+          </div>
+          <div class="api-form-grid">
+            <div class="field">
+              <label for="apiBaseUrl">接口地址（Chat Completions URL）</label>
+              <input id="apiBaseUrl" type="text" placeholder="https://api.deepseek.com/chat/completions" />
+            </div>
+            <div class="field">
+              <label for="apiModel">模型名称</label>
+              <input id="apiModel" type="text" placeholder="deepseek-chat" />
+            </div>
+            <div class="field">
+              <label for="apiKey">API Key（粘贴你的 sk-... 密钥）</label>
+              <input id="apiKey" type="password" placeholder="sk-..." />
+            </div>
+          </div>
+          <div class="api-config-foot">
+            <button id="btnClearApiConfig" class="btn btn-soft" type="button">切回免费内置顾问</button>
+            <button id="btnTestApiConfig" class="btn btn-sun-outline" type="button">测试连接</button>
+            <button id="btnSaveApiConfig" class="btn btn-sun" type="button">保存并启用大模型</button>
+          </div>
+        </div>
+
+        <!-- 若站长开启了测试邀请码，显示轻量邀请码栏 -->
+        <div id="accessCodeBar" class="access-code-bar hidden">
+          <span>🔑 好友内测邀请码：</span>
+          <input id="inputAccessCode" type="text" placeholder="输入站长给的测试邀请码" />
+        </div>
+
+        <!-- 快捷提问胶囊 -->
+        <div class="quick-ask-row" id="quickAskRow"></div>
+
+        <!-- 对话消息流 -->
+        <div class="chat-box" id="chatMessages" aria-live="polite"></div>
+
+        <!-- 提问输入栏 -->
+        <form id="aiAskForm" class="chat-input-row">
+          <input id="inputAiQuestion" type="text" placeholder="直接输入细致问题，例如：2027年我想边上班边做副业/在两个城市间纠结，怎么选更好？" />
+          <button id="btnSendAi" class="btn btn-sun" type="submit">☀ 发送提问</button>
+          <button id="btnStopAi" class="btn btn-sun-outline hidden" type="button">停止生成</button>
+          <button id="btnClearChat" class="btn btn-soft" type="button" title="清空对话记录">清空</button>
+        </form>
+
+        <!-- 可折叠的原始结构化 Prompt 抽屉 -->
+        <div id="promptDrawer" class="prompt-drawer hidden">
+          <div class="prompt-drawer-head">
+            <span>结构化命盘 Prompt（也可一键复制到任意外部 AI 工具）</span>
+            <button id="btnCopyPrompt" class="btn btn-sun-outline" type="button">一键复制 Prompt</button>
+          </div>
+          <pre id="aiPromptPreview" class="prompt-preview"></pre>
+        </div>
+      </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>向阳历 · SolarBazi v1.0（本地纯前端版）｜ 数据仅存储于你的浏览器本地，保护隐私</p>
+      <p class="footer-note">传统文化与节气历法仅供自我探索与决策参考，愿你迎光而行，永远握有生活的主动权 ☀</p>
+    </div>
+  </footer>
+
+  <!-- 分享卡片预览弹窗 -->
+  <div id="shareModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-backdrop" data-close-modal="true"></div>
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="shareModalTitle">PANTONE 向阳色卡海报</h3>
+        <button class="modal-close" type="button" data-close-modal="true" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <canvas id="shareCanvas" width="750" height="1060" class="hidden"></canvas>
+        <img id="sharePreviewImg" class="share-preview-img" alt="向阳运势分享卡" />
+        <p class="share-longpress-tip">📱 微信 / 手机端可直接 <strong>长按上方图片</strong> 保存到相册或发给好友</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-soft" type="button" data-close-modal="true">关闭</button>
+        <button id="btnDownloadCard" class="btn btn-sun" type="button">下载高清 PNG 图片</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- 按依赖顺序加载零依赖模块（兼容 file:// 直接打开，后续可无痛迁移至 ESM/Vite/App） -->
+  <script src="./src/engine/calendar.js"></script>
+  <script src="./src/engine/cities.js"></script>
+  <script src="./src/engine/bazi.js"></script>
+  <script src="./src/engine/fortune.js"></script>
+  <script src="./src/engine/synastry.js"></script>
+  <script src="./src/ui/app.js"></script>
+</body>
+</html>
