@@ -80,28 +80,72 @@
     <nav id="journeyStepper" class="journey-stepper" aria-label="探索进度引导">
       <button type="button" class="journey-step is-active" data-step="1">
         <span class="step-num">1</span>
-        <span class="step-label">录入生辰<small>真太阳时校准</small></span>
+        <span class="step-label">道家养心 · 易经起卦<small>先稳心神看当下</small></span>
       </button>
       <span class="journey-line" aria-hidden="true"></span>
       <button type="button" class="journey-step" data-step="2">
         <span class="step-num">2</span>
-        <span class="step-label">展开星图<small>看懂年度信号</small></span>
+        <span class="step-label">录入生辰 · 展开星图<small>八字真太阳时</small></span>
       </button>
       <span class="journey-line" aria-hidden="true"></span>
       <button type="button" class="journey-step" data-step="3">
         <span class="step-num">3</span>
-        <span class="step-label">专项深问<small>定制现实解答</small></span>
+        <span class="step-label">命卦合参 · AI 深问<small>定制现实解答</small></span>
       </button>
     </nav>
 
     <!-- ================= 视图 A：个人命盘 ================= -->
     <div id="singleView" class="view-stack">
+
+    <!-- 前置模块 1：今日道家心法 · 顺时养气（首屏即见，填生辰后自动升级为个人专属养气签） -->
+    <section class="card dao-front-card reveal-section" id="secDaoFront">
+      <div class="dao-front-head">
+        <div>
+          <span class="pill pill-mint">Step 1 · 道家顺时心法</span>
+          <h2 class="card-title" id="daoFrontTitle">今日道家心法 · 顺时养气</h2>
+        </div>
+        <div class="dao-front-badges" id="daoFrontMeta"></div>
+      </div>
+      <div class="dao-front-body" id="daoFrontBody"></div>
+    </section>
+
+    <!-- 前置模块 2：易经六十四卦 · 静心一事一卦（免排盘可直接起卦，排盘后自动升级命卦合参） -->
+    <section class="card iching-card reveal-section" id="secIChing">
+      <div class="card-head compact">
+        <div>
+          <span class="pill pill-gold">Step 1 · 易经六十四卦 × 道家心法</span>
+          <h2 class="card-title">静心起一卦 · 看看眼下这件事该进还是该守</h2>
+        </div>
+        <span class="strength-chip">易经决当下 · 道家稳心神 · 八字定大势</span>
+      </div>
+
+      <p class="iching-intro">
+        不用等填完资料，现在心里有拿不准的事（比如“2027年要不要结婚”“这份新工作去不去”），静心默念 3 秒直接起一卦——立刻给出 <strong>大白话结论 + 鲜明生活例子 + 道家稳心法</strong>；填完下方生辰后自动升级为「八字 × 易经」命卦合参。
+      </p>
+
+      <form id="ichingForm" class="iching-form" autocomplete="off">
+        <div class="iching-input-main">
+          <input id="inputHexQuestion" type="text" placeholder="写下此刻纠结的一件事（选填），如：2027年我能不能顺利结婚？" />
+        </div>
+        <div class="iching-nums">
+          <input id="inputHexNum1" type="number" min="1" max="999" placeholder="心念数1(选填)" aria-label="心念数字1" />
+          <input id="inputHexNum2" type="number" min="1" max="999" placeholder="心念数2(选填)" aria-label="心念数字2" />
+        </div>
+        <div class="iching-btns">
+          <button type="submit" class="btn btn-sun" id="btnCastHex">☯ 静心感应起一卦</button>
+          <button type="button" class="btn btn-soft hidden" id="btnClearHex">清空卦象</button>
+        </div>
+      </form>
+
+      <div id="ichingResultBox" class="iching-result hidden" aria-live="polite"></div>
+    </section>
+
     <!-- 输入表单卡 -->
     <section class="card input-card" id="secInput">
       <div class="card-head">
         <div>
-          <span class="pill pill-sun">Step 1 · 出生信息</span>
-          <h2 class="card-title">输入生辰，点亮你的专属节气星图</h2>
+          <span class="pill pill-sun">Step 2 · 出生信息（八字底盘）</span>
+          <h2 class="card-title">输入生辰，解锁个人专属养气日历与命卦合参</h2>
         </div>
         <div class="calendar-switch" role="tablist" aria-label="历法选择">
           <button type="button" class="switch-btn active" data-cal="lunar" id="btnCalLunar">农历</button>
@@ -241,12 +285,13 @@
     <div id="resultRoot" class="result-stack hidden">
       <!-- 沉浸式快捷章节导航胶囊 -->
       <div id="sectionQuickNav" class="section-quick-nav" aria-label="命盘章节快捷定位">
+        <button type="button" class="sec-nav-pill" data-jump-sec="secDaoFront">🌿 道家心法</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secIChing">☯ 易经起卦</button>
         <button type="button" class="sec-nav-pill active" data-jump-sec="secChart">四柱 / 专业细盘</button>
         <button type="button" class="sec-nav-pill" data-jump-sec="secTopicRadar">年度专项信号</button>
-        <button type="button" class="sec-nav-pill" data-jump-sec="secDayun">十年大运</button>
-        <button type="button" class="sec-nav-pill" data-jump-sec="secFortune">12 流月日历</button>
         <button type="button" class="sec-nav-pill" data-jump-sec="secAlmanac">📅 养气日历 / 择吉</button>
-        <button type="button" class="sec-nav-pill" data-jump-sec="secIChing">☯ 易经一事一卦</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secDayun">十年大运</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secFortune">12 流月</button>
         <button type="button" class="sec-nav-pill is-highlight" data-jump-sec="aiWorkbench">✨ 带着问题去深问 →</button>
       </div>
 
@@ -308,6 +353,50 @@
           <span class="strength-chip" id="topicRadarYearBadge">已同步注入 AI 引擎</span>
         </div>
         <div class="topic-radar-grid" id="topicRadarGrid"></div>
+      </section>
+
+      <!-- 1.8 万年历风：个人专属向阳养气日历 & 择吉挑好日子（前置到核心阅读位） -->
+      <section class="card almanac-card reveal-section" id="secAlmanac">
+        <div class="card-head">
+          <div>
+            <span class="pill pill-sky">道家顺时养气 × 万年历择吉 · 千人千面</span>
+            <h2 class="card-title">个人专属向阳日历 · 每日养气签与挑好日子</h2>
+          </div>
+          <div class="almanac-goals" id="almanacGoalTabs" role="tablist" aria-label="择吉场景筛选">
+            <button type="button" class="topic-tab active" data-goal="overall">✨ 综合日运</button>
+            <button type="button" class="topic-tab" data-goal="marriage">💍 领证 / 订婚</button>
+            <button type="button" class="topic-tab" data-goal="career">💼 面试 / 签约</button>
+            <button type="button" class="topic-tab" data-goal="move">🏠 搬家 / 置业</button>
+          </div>
+        </div>
+
+        <!-- 月份翻页与快捷定位栏 -->
+        <div class="almanac-toolbar">
+          <div class="almanac-nav-group">
+            <button type="button" class="btn btn-soft btn-sm" id="btnAlmPrevMonth">‹ 上月</button>
+            <strong id="almanacMonthTitle" class="almanac-month-title">2027 年 11 月</strong>
+            <button type="button" class="btn btn-soft btn-sm" id="btnAlmNextMonth">下月 ›</button>
+          </div>
+          <div class="almanac-jump-group">
+            <button type="button" class="btn btn-soft btn-sm" id="btnAlmToday">回到今天</button>
+            <button type="button" class="btn btn-sun-outline btn-sm" id="btnAlmJumpBest">跳到流年高光月</button>
+          </div>
+        </div>
+
+        <!-- 本月推荐吉日快捷条 -->
+        <div id="almanacTopPicks" class="almanac-top-picks"></div>
+
+        <!-- 主体双栏：左万年历网格 + 右沉浸式每日向阳签 -->
+        <div class="almanac-layout">
+          <div class="almanac-calendar-panel">
+            <div class="almanac-weekdays">
+              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+            </div>
+            <div id="almanacGrid" class="almanac-grid"></div>
+          </div>
+
+          <aside id="dailySignCard" class="daily-sign-card" aria-live="polite"></aside>
+        </div>
       </section>
 
       <!-- 2. 五行能量 & 格局喜忌 & 刑冲合害 -->
@@ -397,81 +486,6 @@
           <p>按精确节气划分公历区间，点击「记录复盘」可写下本月真实体验并保存在本地浏览器</p>
         </div>
         <div class="months-grid" id="monthsGrid"></div>
-      </section>
-
-      <!-- 5.5 万年历风：个人专属向阳日历 & 择吉挑好日子 -->
-      <section class="card almanac-card reveal-section" id="secAlmanac">
-        <div class="card-head">
-          <div>
-            <span class="pill pill-sky">万年历 × 个人八字 · 千人千面择吉</span>
-            <h2 class="card-title">个人专属向阳日历 · 每日运势签与挑好日子</h2>
-          </div>
-          <div class="almanac-goals" id="almanacGoalTabs" role="tablist" aria-label="择吉场景筛选">
-            <button type="button" class="topic-tab active" data-goal="overall">✨ 综合日运</button>
-            <button type="button" class="topic-tab" data-goal="marriage">💍 领证 / 订婚</button>
-            <button type="button" class="topic-tab" data-goal="career">💼 面试 / 签约</button>
-            <button type="button" class="topic-tab" data-goal="move">🏠 搬家 / 置业</button>
-          </div>
-        </div>
-
-        <!-- 月份翻页与快捷定位栏 -->
-        <div class="almanac-toolbar">
-          <div class="almanac-nav-group">
-            <button type="button" class="btn btn-soft btn-sm" id="btnAlmPrevMonth">‹ 上月</button>
-            <strong id="almanacMonthTitle" class="almanac-month-title">2027 年 11 月</strong>
-            <button type="button" class="btn btn-soft btn-sm" id="btnAlmNextMonth">下月 ›</button>
-          </div>
-          <div class="almanac-jump-group">
-            <button type="button" class="btn btn-soft btn-sm" id="btnAlmToday">回到今天</button>
-            <button type="button" class="btn btn-sun-outline btn-sm" id="btnAlmJumpBest">跳到流年高光月</button>
-          </div>
-        </div>
-
-        <!-- 本月推荐吉日快捷条 -->
-        <div id="almanacTopPicks" class="almanac-top-picks"></div>
-
-        <!-- 主体双栏：左万年历网格 + 右沉浸式每日向阳签 -->
-        <div class="almanac-layout">
-          <div class="almanac-calendar-panel">
-            <div class="almanac-weekdays">
-              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
-            </div>
-            <div id="almanacGrid" class="almanac-grid"></div>
-          </div>
-
-          <aside id="dailySignCard" class="daily-sign-card" aria-live="polite"></aside>
-        </div>
-      </section>
-
-      <!-- 5.8 易经 × 八字 × 道家：静心一事一卦（命卦合参） -->
-      <section class="card iching-card reveal-section" id="secIChing">
-        <div class="card-head compact">
-          <div>
-            <span class="pill pill-gold">易经六十四卦 × 道家心法 · 命卦合参</span>
-            <h2 class="card-title">静心起一卦 · 看看眼下这件事该进还是该守</h2>
-          </div>
-          <span class="strength-chip">八字定大势 · 易经决当下 · 道家稳心神</span>
-        </div>
-
-        <p class="iching-intro">
-          如果眼下有一件具体拿不准的事（比如“今年要不要和 TA 领证”“这份新工作去不去”），先静心默念 3 秒，再点下方起卦——系统会用梅花易数排出本卦、互卦、变卦，并与你的八字喜用神合参，给出大白话和鲜明例子。
-        </p>
-
-        <form id="ichingForm" class="iching-form" autocomplete="off">
-          <div class="iching-input-main">
-            <input id="inputHexQuestion" type="text" placeholder="写下此刻纠结的一件事（选填），如：2027年我能不能顺利结婚？" />
-          </div>
-          <div class="iching-nums">
-            <input id="inputHexNum1" type="number" min="1" max="999" placeholder="心念数1(选填)" aria-label="心念数字1" />
-            <input id="inputHexNum2" type="number" min="1" max="999" placeholder="心念数2(选填)" aria-label="心念数字2" />
-          </div>
-          <div class="iching-btns">
-            <button type="submit" class="btn btn-sun" id="btnCastHex">☯ 静心感应起一卦</button>
-            <button type="button" class="btn btn-soft hidden" id="btnClearHex">清空卦象</button>
-          </div>
-        </form>
-
-        <div id="ichingResultBox" class="iching-result hidden" aria-live="polite"></div>
       </section>
     </div>
     </div><!-- /#singleView -->

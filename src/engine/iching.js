@@ -256,8 +256,22 @@
    */
   function combineWithBazi(chart, yearReport, hex) {
     if (!hex) return null;
-    const fav = chart ? chart.analysis.favorable : [];
-    const caution = chart ? chart.analysis.caution : [];
+    if (!chart) {
+      return {
+        syncTag: '易经直断 · 填生辰可升级命卦合参',
+        syncSummary: `当下这步棋呈「${hex.tiYong.relation}（${hex.tiYong.verdict}）」，走向【${hex.bian.name}】。**想看得更准**：往下填 15 秒出生信息，系统会自动把这一卦和你的八字喜用神、流年月份做「命卦合参」。`,
+        promptBlock: [
+          `【用户当下静心所起易经卦象】`,
+          `- 起卦方式：${hex.methodLabel}${hex.question ? ` ｜ 起卦默念问题：${hex.question}` : ''}`,
+          `- 本卦：【${hex.ben.name}】（${hex.ben.headline}） ｜ 动爻：第 ${hex.movingLine} 爻（${hex.movingLineName}）`,
+          `- 互卦：【${hex.hu.name}】 ｜ 变卦：【${hex.bian.name}】（${hex.bian.headline}）`,
+          `- 体用生克：${hex.tiYong.relation}（${hex.tiYong.verdict}） → 结局：${hex.endRelation.relation}（${hex.endRelation.verdict}）`,
+          `- 对应道家心法：${hex.ben.daoQuote}`
+        ].join('\n')
+      };
+    }
+    const fav = chart.analysis.favorable;
+    const caution = chart.analysis.caution;
     const bianEl = hex.bian.upper.element;
     const yongEl = hex.yongTrigram.element;
     const hitsFav = fav.includes(bianEl) || fav.includes(yongEl);

@@ -187,6 +187,9 @@
     attachedHexBar: $('attachedHexBar'),
     attachedHexText: $('attachedHexText'),
     btnDetachHex: $('btnDetachHex'),
+    daoFrontTitle: $('daoFrontTitle'),
+    daoFrontMeta: $('daoFrontMeta'),
+    daoFrontBody: $('daoFrontBody'),
     form: $('baziForm'),
     btnCalLunar: $('btnCalLunar'),
     btnCalSolar: $('btnCalSolar'),
@@ -590,6 +593,7 @@
     if (el.ichingResultBox) el.ichingResultBox.classList.add('hidden');
     if (el.btnClearHex) el.btnClearHex.classList.add('hidden');
     updateAttachedHexUI();
+    renderFrontDaoCard(null);
     updateLeapControl();
     renderPersonASummary(null);
     updateVisibilityStates();
@@ -643,6 +647,13 @@
   }
 
   function renderAll(chart, yearReport) {
+    renderFrontDaoCard(chart);
+    // 若用户排盘前已先起过一卦，自动将其升级为「八字 × 易经」命卦合参
+    if (state.currentHexagram && state.currentHexagram.hex && IChing) {
+      const upgraded = IChing.combineWithBazi(chart, yearReport, state.currentHexagram.hex);
+      state.currentHexagram = Object.assign({ hex: state.currentHexagram.hex }, upgraded);
+      renderIChingResult();
+    }
     renderBoundaryBanner(chart);
     renderFourPillars(chart);
     renderDetailChart(chart, yearReport);
@@ -653,6 +664,86 @@
     renderFortune(chart, yearReport);
     renderAlmanacSection(chart, yearReport);
     renderAIPrompt(chart, yearReport);
+  }
+
+  // ---------------- 首屏前置：今日道家心法 · 顺时养气（未排盘显示公共节气心法，排盘后自动升级为个人专属） ----------------
+  function renderFrontDaoCard(chart) {
+    if (!el.daoFrontBody) return;
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+
+    if (chart) {
+      const today = Fortune.analyzeDay(chart, y, m, d);
+      el.daoFrontTitle.textContent = `${chart.input.name} · 今日专属道家养气签`;
+      el.daoFrontMeta.innerHTML = `
+        <span class="meta-badge">${y}.${m}.${d} 农历${today.lunar.monthStr}${today.lunar.dayStr}</span>
+        <span class="meta-badge"><strong>${today.dayGZ.text}日 · ${today.jianChu}日</strong></span>
+        <span class="meta-badge"><strong>${today.stage} · ${today.score}分</strong></span>
+      `;
+      el.daoFrontBody.innerHTML = `
+        <div class="dao-quote-panel">
+          <div class="dao-quote-main">${today.daoQuote}</div>
+          <div class="dao-quote-sub">${today.summary}</div>
+        </div>
+        <div class="dao-practice-panel">
+          <div>
+            <strong>为你定制（喜用：${chart.analysis.favorable.join(' / ')}）</strong>
+            <p style="margin-top:6px;">${today.daoPractice}</p>
+            <p style="margin-top:6px;font-size:12px;">今日宜：${today.suitable.slice(0, 2).join(' · ')} ｜ 避坑：${today.avoid[0]}</p>
+          </div>
+          <div class="dao-front-foot">
+            <button type="button" class="btn btn-sun-outline btn-sm" id="btnFrontToAlmanac">翻开整月养气日历 / 择吉 →</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    // 尚未填写生辰：按今日真实公历/农历/日干支渲染通用道家顺时心法
+    const lunar = Cal.solarToLunar(y, m, d);
+    const dayIdx = Cal.getDayGanZhiIndex(y, m, d);
+    const dayGZText = Cal.STEMS[dayIdx % 10] + Cal.BRANCHES[dayIdx % 12];
+    const weekday = ['日', '一', '二', '三', '四', '五', '六'][now.getDay()];
+    const publicWisdom = [
+      {
+        quote: '《道德经》：“躁胜寒，静胜热，清静为天下正。”',
+        plain: '越是心里着急、外界催促的时候，越要主动慢半拍。比如遇到让人心烦的消息，先深呼吸 5 秒再回复，往往能避免一整天的内耗。',
+        practice: '🌿 今日 1 分钟顺时养气：放下手头杂事，用鼻子慢吸气 4 秒、呼气 6 秒重复 5 次，把紧绷的肩膀松下来。'
+      },
+      {
+        quote: '《道德经》：“上善若水，水善利万物而不争。”',
+        plain: '遇到卡住的事不用硬碰硬，像水流绕过石头那样换个沟通方式或退半步，局面反而自己就松动了。',
+        practice: '💧 今日 1 分钟顺时养气：喝一杯温热白水，今晚睡前温水泡脚 10 分钟，把白天的思虑放回身体里。'
+      },
+      {
+        quote: '《道德经》：“合抱之木，生于毫末；九层之台，起于累土。”',
+        plain: '不必一次想清未来五年的所有答案，把今天最关键的一件小事稳稳做完，好运都是这样一点点攒出来的。',
+        practice: '☀ 今日 1 分钟顺时养气：整理一下眼前桌面，把今天只必须做的 2 件事写下来，其余的安心放手。'
+      }
+    ];
+    const item = publicWisdom[(d + dayIdx) % publicWisdom.length];
+    el.daoFrontTitle.textContent = '今日道家心法 · 顺时养气';
+    el.daoFrontMeta.innerHTML = `
+      <span class="meta-badge">${y}年${m}月${d}日 星期${weekday}</span>
+      <span class="meta-badge">农历${lunar.monthStr}${lunar.dayStr} · <strong>${dayGZText}日</strong></span>
+    `;
+    el.daoFrontBody.innerHTML = `
+      <div class="dao-quote-panel">
+        <div class="dao-quote-main">${item.quote}</div>
+        <div class="dao-quote-sub"><strong>大白话：</strong>${item.plain}</div>
+      </div>
+      <div class="dao-practice-panel">
+        <div>
+          <strong>顺时养气 · 今日小功法</strong>
+          <p style="margin-top:6px;">${item.practice}</p>
+        </div>
+        <div class="dao-front-foot">
+          <button type="button" class="btn btn-sun-outline btn-sm" id="btnFrontToInput">填 15 秒生辰，升级个人专属养气签 ↓</button>
+        </div>
+      </div>
+    `;
   }
 
   // ---------------- 问真风专业细盘（原局四柱 + 大运/流年/流月/流日动态联动） ----------------
@@ -997,7 +1088,9 @@
 
       <div class="hex-cta-bar">
         <span>起卦依据：${h.methodLabel}${h.question ? ` ｜ 所问：${escapeHtml(h.question)}` : ''}</span>
-        <button type="button" class="btn btn-sun btn-sm" id="btnAskAiWithHex">✨ 带着这一卦去问 AI 顾问（命卦合参深聊） →</button>
+        ${state.currentChart
+          ? `<button type="button" class="btn btn-sun btn-sm" id="btnAskAiWithHex">✨ 带着这一卦去问 AI 顾问（命卦合参深聊） →</button>`
+          : `<button type="button" class="btn btn-sun-outline btn-sm" id="btnHexToInput">往下填生辰，升级「八字 × 易经」命卦合参 ↓</button>`}
       </div>
     `;
   }
@@ -2587,24 +2680,38 @@
         if (!btn) return;
         const step = Number(btn.dataset.step);
         if (step === 1) {
-          const inp = document.getElementById('secInput') || el.form;
-          if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const topDao = document.getElementById('secDaoFront');
+          if (topDao) topDao.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } else if (step === 2) {
-          if (!state.currentChart) {
-            showToast('请先在上方填入出生信息并点亮星图 ☀');
-            el.inputYear.focus();
-            return;
-          }
-          const chartEl = document.getElementById('secChart') || el.resultRoot;
-          if (chartEl) chartEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const targetEl = state.currentChart
+            ? (document.getElementById('secChart') || el.resultRoot)
+            : (document.getElementById('secInput') || el.form);
+          if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (!state.currentChart) el.inputYear.focus();
         } else if (step === 3) {
           if (!state.currentChart) {
-            showToast('填好生辰展开星图后，即可解锁专项深问 ☀');
+            showToast('填好下方生辰展开星图后，即可解锁命卦合参与 AI 深问 ☀');
+            const inp = document.getElementById('secInput');
+            if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
             el.inputYear.focus();
             return;
           }
           el.aiWorkbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
           el.inputAiQuestion.focus();
+        }
+      });
+    }
+
+    // 首屏道家养气卡内部快捷跳转
+    if (el.daoFrontBody) {
+      el.daoFrontBody.addEventListener('click', (e) => {
+        if (e.target.closest('#btnFrontToInput')) {
+          const inp = document.getElementById('secInput');
+          if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          el.inputYear.focus();
+        } else if (e.target.closest('#btnFrontToAlmanac')) {
+          const alm = document.getElementById('secAlmanac');
+          if (alm) alm.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });
     }
@@ -2870,24 +2977,27 @@
       });
     }
 
-    // 易经六十四卦：静心起卦、清空卦象、带着卦象去问 AI
+    // 易经六十四卦：免排盘也可即时静心起卦；排盘后自动升级命卦合参并直通 AI 顾问
     if (el.ichingForm && IChing) {
       el.ichingForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        if (!state.currentChart || !state.currentYearReport) {
-          showToast('请先在上方填写生辰并生成星图，才能做命卦合参 ☀');
-          return;
-        }
         const q = (el.inputHexQuestion.value || '').trim();
         const n1 = el.inputHexNum1.value;
         const n2 = el.inputHexNum2.value;
-        playRitualReveal('静心感应当下气机 · 推演易经六十四卦并与八字合参…', () => {
+        const ritualText = state.currentChart
+          ? '静心感应当下气机 · 推演易经六十四卦并与八字合参…'
+          : '静心感应当下气机 · 推演易经六十四卦与道家稳心解卦…';
+        playRitualReveal(ritualText, () => {
           const hex = IChing.castHexagram({ question: q, num1: n1, num2: n2 });
           const combined = IChing.combineWithBazi(state.currentChart, state.currentYearReport, hex);
           state.currentHexagram = Object.assign({ hex }, combined);
           renderIChingResult();
-          refreshPromptPreview(el.inputAiQuestion.value);
-          showToast(`得卦【${hex.ben.name}】→ 变【${hex.bian.name}】，已自动挂载到 AI 工作台 ☯`);
+          if (state.currentChart && state.currentYearReport) {
+            refreshPromptPreview(el.inputAiQuestion.value);
+            showToast(`得卦【${hex.ben.name}】→ 变【${hex.bian.name}】，已自动挂载到 AI 命卦合参 ☯`);
+          } else {
+            showToast(`得卦【${hex.ben.name}】→ 变【${hex.bian.name}】☯ 填完下方生辰可解锁命卦合参`);
+          }
         });
       });
     }
@@ -2903,7 +3013,14 @@
 
     if (el.ichingResultBox) {
       el.ichingResultBox.addEventListener('click', (e) => {
-        if (!e.target.closest('#btnAskAiWithHex') || !state.currentHexagram) return;
+        if (e.target.closest('#btnHexToInput')) {
+          const inp = document.getElementById('secInput');
+          if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          el.inputYear.focus();
+          showToast('填完生辰点击生成后，这一卦会自动升级为「八字 × 易经」命卦合参 ☀');
+          return;
+        }
+        if (!e.target.closest('#btnAskAiWithHex') || !state.currentHexagram || !state.currentChart) return;
         const h = state.currentHexagram.hex;
         const askText = h.question
           ? `我刚静心起了一卦，得【${h.ben.name}】变【${h.bian.name}】，请结合我的八字和大运流年，用大白话和鲜明例子详细帮我解答：${h.question}`
@@ -3332,6 +3449,7 @@
     updateAiModeUI();
     bindEvents();
     initMascotEyes();
+    renderFrontDaoCard(null);
     renderPersonASummary(null);
     updateVisibilityStates();
     // 支持 ?mode=pair 直达合盘页 & 内测欢迎条关闭
