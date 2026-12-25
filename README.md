@@ -1,4 +1,4 @@
-# 向阳历 · SolarBazi（云端免配置 DeepSeek 发布版）
+# 和光日日签（云端免配置 DeepSeek 发布版）
 
 支持一键部署至 **腾讯云 EdgeOne Pages**（国内微信直连秒开）、**Cloudflare Pages** 或 **Vercel**。
 

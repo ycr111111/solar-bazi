@@ -1,5 +1,5 @@
 /**
- * 向阳历 · SolarBazi — 前端交互、可视化与本地持久化控制器
+ * 和光日日签 — 前端交互、可视化与本地持久化控制器
  */
 (function () {
   'use strict';
@@ -1972,7 +1972,7 @@
         }
         return `
           <div class="chat-msg ${isUser ? 'is-user' : 'is-ai'}">
-            <span class="chat-meta">${isUser ? '你' : escapeHtml(msg.source || '☀ 向阳顾问')}</span>
+            <span class="chat-meta">${isUser ? '你' : escapeHtml(msg.source || '☀ 和光顾问')}</span>
             <div class="chat-bubble">${bodyHtml}</div>
           </div>`;
       })
@@ -1993,7 +1993,7 @@
       state.chatHistory = [
         {
           role: 'assistant',
-          source: hasAI ? `✨ ${activeModel} · 向阳合盘顾问` : '💞 向阳合盘顾问',
+          source: hasAI ? `✨ ${activeModel} · 和光合盘顾问` : '💞 和光合盘顾问',
           content: hasAI
             ? `你好！已连接 **${activeModel}**，并加载好 **${p.chartA.input.name}（${p.chartA.fourPillarsText}）** 与 **${p.chartB.input.name}（${p.chartB.fourPillarsText}）** 的【${p.scene.name}】合盘（契合分 **${p.totalScore} 分**）及 **${p.year}年** 双人 12 流月同频数据。\n\n把你们在现实中遇到的具体细节告诉我，我来为你们做一对一深度合盘推演 ☀`
             : `已加载好 **${p.chartA.input.name}** 与 **${p.chartB.input.name}** 的【${p.scene.name}】精准合盘（综合 **${p.totalScore} 分**）。\n\n点上方快捷问题即可获得合盘参考，也可点右上角「⚙ 连接真实大模型」接入 DeepSeek 深度追问 ☀`
@@ -2008,7 +2008,7 @@
     state.chatHistory = [
       {
         role: 'assistant',
-        source: hasAI ? `✨ ${activeModel} · 向阳顾问` : '☀ 向阳顾问',
+        source: hasAI ? `✨ ${activeModel} · 和光顾问` : '☀ 和光顾问',
         content: hasAI
           ? `你好！已连接 **${activeModel}**，并加载好你的精准命盘 **${chart.fourPillarsText}**（${chart.analysis.patternName} · ${chart.analysis.strengthLevel}）与 **${report.year} ${report.ganZhi}年** 12 流月数据。\n\n你可以把任意细致具体的现实问题直接告诉我（比如职业抉择、感情细节、两个选项对比、具体某月安排），我会结合命盘一对一深度拆解 ☀`
           : `你好！我已经精准算好你的 **${chart.fourPillarsText}**（${chart.analysis.patternName} · ${chart.analysis.strengthLevel}）与 **${report.year} ${report.ganZhi}年** 12 流月数据。\n\n直接点上方快捷问题或输入你想问的领域即可获取分析；若需超细致长文深度追问，也可点右上角「⚙ 连接真实大模型」接入 DeepSeek ☀`
@@ -2241,7 +2241,7 @@
         state.chatHistory[thinkingIdx] = {
           role: 'assistant',
           source: '☀ 内置专项顾问（连接异常已兜底）',
-          content: `> 连接大模型失败：**${err.message}**。\n> 常见排查：① 确认 API Key 未多复制空格且账户有余额；② 若在本地双击 HTML 遇浏览器跨域拦截，打开在线版或双击 \`启动向阳历.bat\` 即可解决。\n\n以下先由内置专项顾问为你提供参考：\n\n${fallbackAnswer}`,
+          content: `> 连接大模型失败：**${err.message}**。\n> 常见排查：① 确认 API Key 未多复制空格且账户有余额；② 若在本地双击 HTML 遇浏览器跨域拦截，打开在线版或双击 \`启动和光日日签.bat\` 即可解决。\n\n以下先由内置专项顾问为你提供参考：\n\n${fallbackAnswer}`,
           streaming: false
         };
       }
@@ -2260,7 +2260,7 @@
     resetWelcomeChat(chart, report);
   }
 
-  // ---------------- 双人向阳合盘：录入、计算、可视化与分享卡 ----------------
+  // ---------------- 双人和光合盘：录入、计算、可视化与分享卡 ----------------
   function getSelectedGenderB() {
     const checked = document.querySelector('input[name="genderB"]:checked');
     return checked ? checked.value : 'male';
@@ -2828,7 +2828,7 @@
 
     ctx.fillStyle = '#545C68';
     ctx.font = '600 16px "Helvetica Neue", "PingFang SC", sans-serif';
-    ctx.fillText('SolarBazi · 向阳历（道家 · 易经 · 八字 · 紫微）', 70, 998);
+    ctx.fillText('SolarBazi · 和光日日签（道家 · 易经 · 八字 · 紫微）', 70, 998);
   }
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -3488,7 +3488,7 @@
       if (state.currentChart && state.currentYearReport) {
         resetWelcomeChat(state.currentChart, state.currentYearReport);
       }
-      showToast(el.apiKey.value.trim() ? '大模型 API 已启用，现在可以开始深度对话 ✨' : '未填写 Key，将继续使用内置向阳顾问');
+      showToast(el.apiKey.value.trim() ? '大模型 API 已启用，现在可以开始深度对话 ✨' : '未填写 Key，将继续使用内置和光顾问');
     });
 
     el.btnClearApiConfig.addEventListener('click', () => {
@@ -3498,7 +3498,7 @@
       if (state.currentChart && state.currentYearReport) {
         resetWelcomeChat(state.currentChart, state.currentYearReport);
       }
-      showToast('已切回免费内置向阳顾问 ☀');
+      showToast('已切回免费内置和光顾问 ☀');
     });
 
     const handleCopy = () => {
@@ -3662,7 +3662,7 @@
         const rep = state.currentYearReport;
         const zw = state.currentZiWei;
         const today = Fortune.analyzeDay(ch, new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate());
-        lines.push(`☀ 【${nick}】的向阳历专属星图分享`);
+        lines.push(`☀ 【${nick}】的和光日日签专属星图分享`);
         lines.push(`🌿 今日道家养气签：${today.stage}（${today.score}分）— ${today.daoQuote}`);
         if (includeHex && state.currentHexagram && state.currentHexagram.hex) {
           const h = state.currentHexagram.hex;
@@ -3675,7 +3675,7 @@
         lines.push(`🗓 ${rep.year}年高光顺风月：${rep.bestMonths.map((m) => `${m.lunarName}(${m.solarRange})`).join('、')}`);
       } else if (includeHex && state.currentHexagram && state.currentHexagram.hex) {
         const h = state.currentHexagram.hex;
-        lines.push(`☯ 【${nick}】的向阳历易经起卦分享`);
+        lines.push(`☯ 【${nick}】的和光日日签易经起卦分享`);
         lines.push(`卦象：【${h.ben.name}】→ 变【${h.bian.name}】（${h.tiYong.verdict}）`);
         lines.push(`大白话：${h.ben.plainMeaning}`);
       }
@@ -3688,7 +3688,7 @@
       const hasAnyResult = Boolean(state.currentChart || (state.currentHexagram && state.currentHexagram.hex));
       if (!hasAnyResult) {
         const blankUrl = `${window.location.origin}${window.location.pathname}`;
-        copyText(`☀ 推荐你测测「向阳历」（道家心法 · 易经64卦 · 八字 · 紫微斗数一站式体验）：${blankUrl}`);
+        copyText(`☀ 推荐你测测「和光日日签」（道家心法 · 易经64卦 · 八字 · 紫微斗数一站式体验）：${blankUrl}`);
         showToast('你还没生成个人结果，已先帮你复制空白首页分享链接 ☀');
         return;
       }
@@ -3722,7 +3722,7 @@
     if (el.btnCopyBlankInvite) {
       el.btnCopyBlankInvite.addEventListener('click', () => {
         const blankUrl = `${window.location.origin}${window.location.pathname}`;
-        copyText(`☀ 推荐你测测「向阳历」（道家心法 · 易经64卦 · 八字 · 紫微斗数）：${blankUrl}`);
+        copyText(`☀ 推荐你测测「和光日日签」（道家心法 · 易经64卦 · 八字 · 紫微斗数）：${blankUrl}`);
         showToast('已复制空白主页邀请链接');
       });
     }
@@ -3784,9 +3784,9 @@
     el.btnDownloadCard.addEventListener('click', () => {
       const link = document.createElement('a');
       if (state.appMode === 'pair' && state.currentPair) {
-        link.download = `向阳历_合盘_${state.currentPair.chartA.input.name}_${state.currentPair.chartB.input.name}.png`;
+        link.download = `和光日日签_合盘_${state.currentPair.chartA.input.name}_${state.currentPair.chartB.input.name}.png`;
       } else {
-        link.download = `向阳历_${state.currentChart.input.name}_${state.currentYearReport.year}运势卡.png`;
+        link.download = `和光日日签_${state.currentChart.input.name}_${state.currentYearReport.year}运势卡.png`;
       }
       link.href = el.shareCanvas.toDataURL('image/png');
       link.click();
@@ -3902,8 +3902,8 @@
       if (el.sharedViewBanner) {
         const who = (data.a && data.a.n) || '好友';
         el.sharedViewTitle.textContent = data.m === 'pair'
-          ? `💞 正在查看【${who}】分享的双人向阳合盘结果`
-          : `☀ 正在查看【${who}】分享的专属向阳星图结果`;
+          ? `💞 正在查看【${who}】分享的双人和光合盘结果`
+          : `☀ 正在查看【${who}】分享的专属和光星图结果`;
         el.sharedViewSub.textContent = '已自动还原当日道家心法、易经卦象、八字命盘与紫微斗数，看完可一键测测你自己的星图';
         el.sharedViewBanner.classList.remove('hidden');
       }

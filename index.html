@@ -2,8 +2,15 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>向阳历 · SolarBazi — 道家心法 · 易经 · 八字 · 紫微斗数</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6EFE2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="和光日日签" />
+  <title>和光日日签 — 道家心法 · 易经 64 卦 · 八字 · 紫微斗数</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
@@ -25,7 +32,7 @@
           <circle cx="60" cy="26" r="6" fill="#202630" />
         </svg>
       </div>
-      <strong>正在为你点亮向阳星图</strong>
+      <strong>正在为你点亮和光星图</strong>
       <p id="ritualSubtext">校准出生地真太阳时 · 同步推演道家心法、八字与紫微…</p>
     </div>
   </div>
@@ -44,7 +51,7 @@
           </svg>
         </div>
         <div>
-          <h1 class="brand-title">向阳历 <span class="brand-sub-en">SolarBazi</span></h1>
+          <h1 class="brand-title">和光日日签 <span class="brand-sub-en">日日有好签</span></h1>
           <p class="brand-desc">道家心法 · 易经 64 卦 · 八字命盘 · 紫微斗数</p>
         </div>
       </div>
@@ -65,7 +72,7 @@
     <!-- 来自分享链接的顶部横幅（朋友打开专属分享链接时自动显示） -->
     <div id="sharedViewBanner" class="shared-view-banner hidden" role="region" aria-label="好友分享结果提醒">
       <div class="shared-view-text">
-        <strong id="sharedViewTitle">☀ 正在查看好友分享的向阳星图结果</strong>
+        <strong id="sharedViewTitle">☀ 正在查看好友分享的和光星图结果</strong>
         <span id="sharedViewSub">包含当日道家心法、易经卦象、八字命盘与紫微斗数完整解析</span>
       </div>
       <button type="button" class="btn btn-sun btn-sm" id="btnTryMyOwn">我也要测自己的星图 →</button>
@@ -170,7 +177,7 @@
           <div class="field field-submit">
             <div class="submit-btn-group">
               <button type="submit" class="btn btn-sun btn-lg">
-                <span>开启我的向阳星图 →</span>
+                <span>开启我的和光星图 →</span>
               </button>
               <button type="button" id="btnResetSingle" class="btn btn-soft btn-reset" title="清空当前输入">清空</button>
               <button type="button" id="btnCancelEdit" class="btn btn-soft btn-reset hidden">返回结果</button>
@@ -437,7 +444,7 @@
           <section class="card fortune-card reveal-section" id="secFortune">
             <div class="card-head">
               <div>
-                <span class="pill pill-coral">向阳运势日历</span>
+                <span class="pill pill-coral">和光节律日历</span>
                 <h2 class="card-title" id="fortuneTitle">2027 丁未年 · 详细节奏指南</h2>
               </div>
               <div class="year-pills" id="yearQuickPills"></div>
@@ -519,13 +526,13 @@
         </div>
       </section>
 
-      <!-- ================= 分幕 5：双人向阳合盘（完全独立页面） ================= -->
+      <!-- ================= 分幕 5：双人和光合盘（完全独立页面） ================= -->
       <section id="pagePair" class="page-panel hidden">
         <div id="pairView" class="view-stack">
           <section class="card pair-input-card">
             <div class="card-head">
               <div>
-                <span class="pill pill-coral">第五幕 · 双人向阳合盘</span>
+                <span class="pill pill-coral">第五幕 · 双人和光合盘</span>
                 <h2 class="card-title">五行互补 · 夫妻宫感应 · 双人婚期与流月同频</h2>
               </div>
               <div class="scene-switch" id="pairSceneSwitch" role="tablist" aria-label="合盘场景">
@@ -634,7 +641,7 @@
           </section>
 
           <section id="pairEmptyState" class="card empty-state-card compact-empty">
-            <h3>填好右侧乙方信息，即可解锁双人向阳合盘</h3>
+            <h3>填好右侧乙方信息，即可解锁双人和光合盘</h3>
             <p>自动计算五行双向滋养、日柱宫位感应、同年婚期同频度与 12 流月叠加曲线。</p>
           </section>
 
@@ -714,7 +721,7 @@
   <!-- 右下角温润悬浮 AI 按钮（排盘后全站任意一幕随时呼出，绝不占主页面空间） -->
   <button type="button" id="aiFab" class="ai-fab hidden" aria-label="打开向阳 AI 专属顾问">
     <span class="ai-fab-icon">💬</span>
-    <span class="ai-fab-label">问向阳顾问</span>
+    <span class="ai-fab-label">问和光顾问</span>
     <span id="aiFabBadge" class="ai-fab-badge hidden">已挂卦</span>
   </button>
 
@@ -832,7 +839,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <p>向阳历 · SolarBazi ｜ 数据仅存储于你的浏览器本地，保护隐私</p>
+      <p>和光日日签 ｜ 数据仅存储于你的浏览器本地，保护隐私</p>
       <p class="footer-note">传统文化与东方智慧仅供自我探索与决策参考，愿你迎光而行，永远握有生活的主动权 ☀</p>
     </div>
   </footer>
@@ -894,12 +901,12 @@
     <div class="modal-backdrop" data-close-modal="true"></div>
     <div class="modal-dialog">
       <div class="modal-head">
-        <h3 id="shareModalTitle">PANTONE 向阳色卡海报</h3>
+        <h3 id="shareModalTitle">PANTONE 和光色卡海报</h3>
         <button class="modal-close" type="button" data-close-modal="true" aria-label="关闭">×</button>
       </div>
       <div class="modal-body">
         <canvas id="shareCanvas" width="750" height="1060" class="hidden"></canvas>
-        <img id="sharePreviewImg" class="share-preview-img" alt="向阳运势分享卡" />
+        <img id="sharePreviewImg" class="share-preview-img" alt="和光节律分享卡" />
         <p class="share-longpress-tip">📱 微信 / 手机端可直接 <strong>长按上方图片</strong> 保存到相册或发给好友</p>
       </div>
       <div class="modal-foot">
@@ -921,5 +928,12 @@
   <script src="./src/engine/ziwei.js"></script>
   <script src="./src/engine/synastry.js"></script>
   <script src="./src/ui/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>
