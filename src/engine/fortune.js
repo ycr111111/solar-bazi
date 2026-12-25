@@ -716,8 +716,29 @@
       .map((m) => `**${m.lunarName}（${m.text}，公历 ${m.solarRange}，${m.score}分）**`)
       .join('、');
 
+    // 检查是否问了具体某年某月某日（择吉精准流日拆解）
+    const exactDateMatch = q.match(/(19\d{2}|20\d{2})\s*年\s*(1[0-2]|[1-9])\s*月\s*([12]\d|3[01]|[1-9])\s*日/);
+    let specificDateBlock = '';
+    if (exactDateMatch) {
+      try {
+        const dInfo = analyzeDay(chart, Number(exactDateMatch[1]), Number(exactDateMatch[2]), Number(exactDateMatch[3]));
+        const isMar = /领证|订婚|结婚|家长|约会/.test(q);
+        const isCar = /面试|签约|跳槽|合同|谈薪/.test(q);
+        const isMov = /搬家|买房|置业|大额/.test(q);
+        const sceneScore = isMar ? dInfo.goalScores.marriage : isCar ? dInfo.goalScores.career : isMov ? dInfo.goalScores.move : dInfo.score;
+        const sceneName = isMar ? '婚喜/领证适配' : isCar ? '面试/签约适配' : isMov ? '搬家/置业适配' : '综合个人日运';
+        specificDateBlock = [
+          `📅 **指定日期择吉拆解：${dInfo.solarYear}年${dInfo.solarMonth}月${dInfo.solarDay}日（农历${dInfo.lunar.monthStr}${dInfo.lunar.dayStr} · ${dInfo.dayGZ.text}日 · ${dInfo.jianChu}日）**`,
+          `- **${sceneName}**：**${sceneScore} 分**（${dInfo.levelLabel}${dInfo.shenSha.length ? ` · 踩中${dInfo.shenSha.slice(0, 3).join('/')}` : ''}）。`,
+          `- **当日结论**：${dInfo.summary}`,
+          `- **专属宜**：${dInfo.suitable.join('、')} ｜ **专属忌**：${dInfo.avoid.join('、')}。`,
+          `- **推荐黄金吉时**：${dInfo.bestHours.map((h) => `**${h.branchText}时(${h.clockRange} · ${h.reason})**`).join('、')}。`
+        ].join('\n');
+      } catch (e) {}
+    }
+
     // 检查是否问了特定公历/农历月份
-    const monthNumMatch = q.match(/(1[0-2]|[1-9])\s*月/);
+    const monthNumMatch = !exactDateMatch && q.match(/(1[0-2]|[1-9])\s*月/);
     let specificMonthBlock = '';
     if (monthNumMatch) {
       const targetM = Number(monthNumMatch[1]);
@@ -744,6 +765,10 @@
     blocks.push(
       `☀ 结合你的 **${p.year.text} ${p.month.text} ${p.day.text} ${p.hour.text}**（${a.patternName} · ${a.strengthLevel}）与 **${report.year} ${report.ganZhi}年** 专项信号${reality ? `（已结合你当前的现实状态：**${reality}**）` : ''}，为你拆解如下：`
     );
+
+    if (specificDateBlock) {
+      blocks.push(specificDateBlock);
+    }
 
     if (specificMonthBlock) {
       blocks.push(specificMonthBlock);
@@ -913,10 +938,379 @@
     ].join('\n');
   }
 
+  // ---------------- 问真八字风：专业细盘（原局四柱 + 大运/流年/流月/流日动态联动） ----------------
+  const LU_BY_STEM = [2, 3, 5, 6, 5, 6, 8, 9, 11, 0];
+  const YANGREN_YANG = { 0: 3, 2: 6, 4: 6, 6: 9, 8: 0 };
+  const JIAN_CHU_NAMES = ['建', '除', '满', '平', '定', '执', '破', '危', '成', '收', '开', '闭'];
+  const JIAN_CHU_GOOD = { 除: 5, 满: 6, 定: 8, 成: 10, 收: 5, 开: 9 };
+  const JIAN_CHU_BAD = { 破: -14, 闭: -7, 危: -4 };
+  const SHICHEN_RANGES = [
+    '23:00-01:00', '01:00-03:00', '03:00-05:00', '05:00-07:00',
+    '07:00-09:00', '09:00-11:00', '11:00-13:00', '13:00-15:00',
+    '15:00-17:00', '17:00-19:00', '19:00-21:00', '21:00-23:00'
+  ];
+
+  function getBranchShenShaList(chart, branch) {
+    const p = chart.pillars;
+    const dmStem = p.day.stem;
+    const yb = p.year.branch;
+    const db = p.day.branch;
+    const hongLuan = (3 - yb + 12) % 12;
+    const tianXi = (hongLuan + 6) % 12;
+    const peachSet = [PEACH_BY_MOD4[yb % 4], PEACH_BY_MOD4[db % 4]];
+    const yiMaSet = [YIMA_BY_MOD4[yb % 4], YIMA_BY_MOD4[db % 4]];
+    const wenChang = WENCHANG_BY_STEM[dmStem];
+    const guiRenSet = GUIREN_BY_STEM[dmStem] || [];
+
+    const list = [];
+    if (branch === hongLuan) list.push('红鸾');
+    if (branch === tianXi) list.push('天喜');
+    if (guiRenSet.includes(branch)) list.push('天乙贵人');
+    if (branch === wenChang) list.push('文昌');
+    if (branch === LU_BY_STEM[dmStem]) list.push('日禄');
+    if (YANGREN_YANG[dmStem] === branch) list.push('羊刃');
+    if (peachSet.includes(branch)) list.push('桃花');
+    if (yiMaSet.includes(branch)) list.push('驿马');
+    return list;
+  }
+
+  function makeDetailColumn(chart, label, subLabel, stem, branch, kind) {
+    const dmStem = chart.pillars.day.stem;
+    const isDay = kind === 'day';
+    const isFemale = chart.input.gender === 'female';
+    const mainStar = isDay ? (isFemale ? '元女' : '元男') : Bazi.getTenGod(dmStem, stem);
+    const hidden = Bazi.HIDDEN_STEMS[branch].map((hs) => {
+      const god = Bazi.getTenGod(dmStem, hs);
+      return {
+        text: STEMS[hs],
+        tenGod: god,
+        shortGod: Bazi.getTenGodShort(god),
+        element: ELEMENTS[Bazi.STEM_ELEMENT[hs]]
+      };
+    });
+    return {
+      label,
+      subLabel: subLabel || '',
+      kind, // 'orig' | 'day' | 'luck'
+      stem,
+      branch,
+      stemText: STEMS[stem],
+      branchText: BRANCHES[branch],
+      text: STEMS[stem] + BRANCHES[branch],
+      stemElement: ELEMENTS[Bazi.STEM_ELEMENT[stem]],
+      branchElement: ELEMENTS[Bazi.BRANCH_ELEMENT[branch]],
+      mainStar,
+      hidden,
+      starLuck: Bazi.getLifeStage(dmStem, branch),
+      selfSeat: Bazi.getLifeStage(stem, branch),
+      xunKong: Bazi.getXunKong(stem, branch).join(''),
+      naYin: Bazi.getNaYin(stem, branch),
+      shenSha: getBranchShenShaList(chart, branch)
+    };
+  }
+
+  function buildDetailedColumns(chart, selection) {
+    const sel = selection || {};
+    const p = chart.pillars;
+    const cols = [
+      makeDetailColumn(chart, '年柱', '祖辈/早年', p.year.stem, p.year.branch, 'orig'),
+      makeDetailColumn(chart, '月柱', '事业/门户', p.month.stem, p.month.branch, 'orig'),
+      makeDetailColumn(chart, '日柱', '命主/夫妻宫', p.day.stem, p.day.branch, 'day'),
+      makeDetailColumn(chart, '时柱', '晚景/归宿', p.hour.stem, p.hour.branch, 'orig')
+    ];
+
+    if (sel.dayun) {
+      cols.push(makeDetailColumn(chart, '大运', `${sel.dayun.startYear}-${sel.dayun.endYear}`, sel.dayun.stem, sel.dayun.branch, 'luck'));
+    }
+    if (sel.yearReport) {
+      const yGZ = Cal.getYearGanZhi(sel.yearReport.year);
+      cols.push(makeDetailColumn(chart, '流年', `${sel.yearReport.year}年`, yGZ.stem, yGZ.branch, 'luck'));
+    }
+    if (sel.monthObj) {
+      cols.push(makeDetailColumn(chart, '流月', sel.monthObj.lunarName, sel.monthObj.stem, sel.monthObj.branch, 'luck'));
+    }
+    if (sel.dayObj) {
+      cols.push(makeDetailColumn(chart, '流日', `${sel.dayObj.solarMonth}.${sel.dayObj.solarDay}`, sel.dayObj.dayGZ.stem, sel.dayObj.dayGZ.branch, 'luck'));
+    }
+
+    // 计算原局与当前动态岁运之间的实时交互关系
+    const origPillars = cols.slice(0, 4).map((c) => ({ label: c.label, stem: c.stem, branch: c.branch }));
+    const allPillars = cols.map((c) => ({ label: c.label, stem: c.stem, branch: c.branch }));
+    const origKeys = new Set(Bazi.detectRelations(origPillars).map((r) => `${r.type}:${r.title}:${r.detail}`));
+    const liveRels = Bazi.detectRelations(allPillars).filter((r) => !origKeys.has(`${r.type}:${r.title}:${r.detail}`));
+
+    // 提取动态列触发的关键神煞徽章
+    const liveStars = [];
+    cols.slice(4).forEach((c) => {
+      c.shenSha.forEach((s) => {
+        if (['红鸾', '天喜', '天乙贵人', '文昌', '桃花', '驿马'].includes(s)) {
+          liveStars.push({ label: `${c.label}踩${s}（${c.branchText}）`, tone: ['红鸾', '天喜', '天乙贵人', '文昌'].includes(s) ? 'good' : 'info' });
+        }
+      });
+    });
+
+    return {
+      columns: cols,
+      liveRelations: liveRels.slice(0, 10),
+      liveStars: liveStars.slice(0, 8)
+    };
+  }
+
+  // ---------------- 万年历风：千人千面个人专属流日与择吉引擎 ----------------
+  function findActiveDayunForYear(chart, year) {
+    const list = chart.dayun.list || [];
+    for (let i = 0; i < list.length; i++) {
+      if (year >= list[i].startYear && year <= list[i].endYear) return list[i];
+    }
+    return list.length ? (year < list[0].startYear ? null : list[list.length - 1]) : null;
+  }
+
+  function analyzeDay(chart, solarYear, solarMonth, solarDay) {
+    const y = Number(solarYear);
+    const m = Number(solarMonth);
+    const d = Number(solarDay);
+    const dmStem = chart.pillars.day.stem;
+    const dayBranchOrig = chart.pillars.day.branch;
+    const monthBranchOrig = chart.pillars.month.branch;
+    const fav = chart.analysis.favorable;
+    const caution = chart.analysis.caution;
+    const isFemale = chart.input.gender === 'female';
+
+    // 当日中午 12:00 北京时间确定当日所属节气月与干支年
+    const noonUtcMs = Date.UTC(y, m - 1, d, 4, 0, 0);
+    const termsYear = Cal.getSolarTermsOfYear(y);
+    const liChun = termsYear.find((t) => t.name === '立春');
+    const baziYear = noonUtcMs < liChun.msUTC ? y - 1 : y;
+    const yearGZ = Cal.getYearGanZhi(baziYear);
+    const { prev: curJie } = Cal.getSurroundingJie(noonUtcMs, y);
+    const monthBranch = curJie.monthBranch;
+    const monthGZ = Cal.getMonthGanZhi(yearGZ.stem, monthBranch);
+
+    // 当日是否恰好落在某一个 24 节气上
+    const exactTerm = termsYear.find((t) => t.bjt.year === y && t.bjt.month === m && t.bjt.day === d);
+
+    const dayIdx60 = Cal.getDayGanZhiIndex(y, m, d);
+    const dayStem = dayIdx60 % 10;
+    const dayBranch = dayIdx60 % 12;
+    const dayGZ = { stem: dayStem, branch: dayBranch, text: STEMS[dayStem] + BRANCHES[dayBranch] };
+
+    const lunar = Cal.solarToLunar(y, m, d);
+    const weekdayNames = ['日', '一', '二', '三', '四', '五', '六'];
+    const weekday = weekdayNames[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+
+    // 建除十二神
+    const jianChuIdx = (dayBranch - monthBranch + 12) % 12;
+    const jianChu = JIAN_CHU_NAMES[jianChuIdx];
+
+    const sEl = ELEMENTS[Bazi.STEM_ELEMENT[dayStem]];
+    const bEl = ELEMENTS[Bazi.BRANCH_ELEMENT[dayBranch]];
+    const sGod = Bazi.getTenGod(dmStem, dayStem);
+    const bGod = Bazi.getTenGod(dmStem, Bazi.HIDDEN_STEMS[dayBranch][0]);
+    const dayShenSha = getBranchShenShaList(chart, dayBranch);
+
+    const isMonthClash = Math.abs(dayBranch - monthBranch) === 6; // 月破
+    const isYearClash = Math.abs(dayBranch - yearGZ.branch) === 6; // 岁破
+    const isDayPalaceClash = Math.abs(dayBranch - dayBranchOrig) === 6; // 冲夫妻宫/日支
+    const isDayPalaceLiuhe = LIUHE_MAP[dayBranchOrig] === dayBranch;
+    const isDayPalaceHalf = dayBranch !== dayBranchOrig && (dayBranch % 4) === (dayBranchOrig % 4);
+    const isDayStemCombine = Math.abs(dmStem - dayStem) === 5;
+    const isMonthOrigClash = Math.abs(dayBranch - monthBranchOrig) === 6;
+
+    // 1. 综合个人日运分
+    let overall = 68;
+    const tags = [];
+    if (fav.includes(sEl)) { overall += 9; tags.push(`${sEl}${sGod}护航`); }
+    else if (caution.includes(sEl)) { overall -= 6; }
+    if (fav.includes(bEl)) { overall += 12; tags.push(`地支喜${bEl}`); }
+    else if (caution.includes(bEl)) { overall -= 8; }
+
+    overall += (JIAN_CHU_GOOD[jianChu] || 0) + (JIAN_CHU_BAD[jianChu] || 0);
+    if (isDayStemCombine) { overall += 6; tags.push('日主相合'); }
+    if (isDayPalaceLiuhe) { overall += 7; tags.push('六合日支'); }
+    else if (isDayPalaceHalf) { overall += 4; }
+    if (isDayPalaceClash) { overall -= 9; tags.push('冲日支'); }
+    if (isMonthClash) { overall -= 8; tags.push('月破慎大事'); }
+    if (dayShenSha.includes('天乙贵人')) { overall += 6; tags.push('天乙贵人'); }
+    if (dayShenSha.includes('红鸾')) { overall += 5; tags.push('红鸾日'); }
+    if (dayShenSha.includes('天喜')) { overall += 5; tags.push('天喜日'); }
+    if (dayShenSha.includes('文昌')) { overall += 4; tags.push('文昌日'); }
+    overall = Math.max(32, Math.min(96, Math.round(overall)));
+
+    // 2. 三大专项择吉适配分（领证婚喜 / 面试签约 / 搬家置业）
+    const spouseGods = isFemale ? ['正官', '七杀'] : ['正财', '偏财'];
+    const clashLoveGod = isFemale ? '伤官' : '劫财';
+
+    let marriageScore = overall;
+    if (dayShenSha.includes('红鸾') || dayShenSha.includes('天喜')) marriageScore += 14;
+    if (dayShenSha.includes('桃花')) marriageScore += 6;
+    if (isDayPalaceLiuhe || isDayStemCombine) marriageScore += 12;
+    else if (isDayPalaceHalf) marriageScore += 6;
+    if (spouseGods.includes(sGod) || spouseGods.includes(bGod)) marriageScore += 8;
+    if (['成', '定', '开', '满'].includes(jianChu)) marriageScore += 6;
+    if (isDayPalaceClash) marriageScore -= 18;
+    if (isMonthClash || isYearClash) marriageScore -= 14;
+    if (sGod === clashLoveGod) marriageScore -= 8;
+    marriageScore = Math.max(25, Math.min(98, Math.round(marriageScore)));
+
+    let careerScore = overall;
+    if (dayShenSha.includes('天乙贵人') || dayShenSha.includes('文昌')) careerScore += 11;
+    if (dayShenSha.includes('驿马')) careerScore += 6;
+    if (['正官', '正印', '食神', '正财'].includes(sGod)) careerScore += 7;
+    if (['成', '开', '定', '满'].includes(jianChu)) careerScore += 6;
+    if (isMonthOrigClash) careerScore -= 10;
+    if (isMonthClash || isYearClash) careerScore -= 12;
+    careerScore = Math.max(25, Math.min(98, Math.round(careerScore)));
+
+    let moveScore = overall;
+    if (['正财', '偏财', '正印'].includes(sGod) || ['正财', '偏财', '正印'].includes(bGod)) moveScore += 8;
+    if (['成', '开', '满', '定', '收'].includes(jianChu)) moveScore += 8;
+    if (dayShenSha.includes('天乙贵人') || dayShenSha.includes('日禄')) moveScore += 7;
+    if (isMonthClash || isYearClash || isDayPalaceClash) moveScore -= 16;
+    moveScore = Math.max(25, Math.min(98, Math.round(moveScore)));
+
+    // 3. 千人千面「专属今日宜 / 今日忌」
+    const suitable = [];
+    const avoid = [];
+    if (marriageScore >= 80) suitable.push('订婚领证 / 约会告白');
+    if (careerScore >= 80) suitable.push('面试谈薪 / 签约推进');
+    if (moveScore >= 80) suitable.push('搬家置业 / 整理财务');
+    if (dayShenSha.includes('文昌') || ['正印', '偏印'].includes(sGod)) suitable.push('学习备考 / 方案构思');
+    if (dayShenSha.includes('天乙贵人')) suitable.push('拜访贵人 / 团队协作');
+    if (dayShenSha.includes('驿马')) suitable.push('出差出行 / 拓展人脉');
+    if (['除', '执', '收'].includes(jianChu)) suitable.push('复盘断舍离 / 收尾结账');
+    if (suitable.length < 3) {
+      suitable.push(overall >= 72 ? '推进重点计划 / 主动沟通' : '按部就班 / 早睡养神');
+      if (suitable.length < 3) suitable.push(`多接触喜用【${fav[0]}】元素`);
+    }
+
+    if (isMonthClash || isYearClash) avoid.push('敲定重大婚事或大额签约');
+    if (isDayPalaceClash) avoid.push('与伴侣翻旧账或赌气争执');
+    if (sGod === clashLoveGod) avoid.push(isFemale ? '口直心快挑剔伴侣/上级' : '冲动消费或借贷担保');
+    if (overall <= 58) avoid.push('情绪上头裸辞、熬夜硬扛');
+    if (avoid.length < 2) {
+      avoid.push(`被【${caution[0]}】过燥情绪带着走`);
+      if (avoid.length < 2) avoid.push('临时盲目改变原定计划');
+    }
+
+    // 4. 计算今日 3 个专属吉时（基于五鼠遁 12 时辰）
+    const hourCandidates = [];
+    for (let hb = 0; hb < 12; hb++) {
+      const hGZ = Cal.getHourGanZhi(dayStem, hb);
+      const hsEl = ELEMENTS[Bazi.STEM_ELEMENT[hGZ.stem]];
+      const hbEl = ELEMENTS[Bazi.BRANCH_ELEMENT[hb]];
+      let hs = 60;
+      const reasons = [];
+      if (fav.includes(hsEl)) { hs += 10; }
+      if (fav.includes(hbEl)) { hs += 14; reasons.push(`喜${hbEl}`); }
+      if (caution.includes(hbEl)) hs -= 9;
+      if (Math.abs(hb - dayBranch) === 6 || Math.abs(hb - dayBranchOrig) === 6) hs -= 12;
+      const hSha = getBranchShenShaList(chart, hb);
+      if (hSha.includes('天乙贵人')) { hs += 10; reasons.push('贵人时'); }
+      if (hSha.includes('红鸾') || hSha.includes('天喜')) { hs += 8; reasons.push('喜神时'); }
+      if (hSha.includes('文昌')) { hs += 6; reasons.push('文昌时'); }
+      // 偏向白天与傍晚实用时段（卯~亥 05:00-23:00）
+      if (hb >= 4 && hb <= 10) hs += 5;
+      hourCandidates.push({
+        branch: hb,
+        branchText: BRANCHES[hb],
+        gzText: hGZ.text,
+        clockRange: SHICHEN_RANGES[hb],
+        score: hs,
+        reason: reasons[0] || `${Bazi.getTenGod(dmStem, hGZ.stem)}吉时`
+      });
+    }
+    const bestHours = hourCandidates
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .sort((a, b) => a.branch - b.branch);
+
+    let levelLabel = overall >= 80 ? '高光向阳日' : overall >= 68 ? '顺遂平稳日' : overall >= 56 ? '务实蓄力日' : '宜静不宜冲';
+    if (dayShenSha.includes('红鸾')) levelLabel = '红鸾向阳日';
+    else if (dayShenSha.includes('天喜')) levelLabel = '天喜吉庆日';
+    else if (dayShenSha.includes('天乙贵人') && overall >= 75) levelLabel = '贵人顺风日';
+
+    return {
+      solarYear: y,
+      solarMonth: m,
+      solarDay: d,
+      dateKey: `${y}-${Cal.pad2(m)}-${Cal.pad2(d)}`,
+      weekday,
+      lunar,
+      lunarShort: exactTerm ? exactTerm.name : (lunar.day === 1 ? lunar.monthStr : lunar.dayStr),
+      exactTermName: exactTerm ? exactTerm.name : '',
+      baziYear,
+      yearGZ,
+      monthGZ,
+      dayGZ,
+      activeDayun: findActiveDayunForYear(chart, baziYear),
+      tenGod: sGod,
+      branchGod: bGod,
+      jianChu,
+      shenSha: dayShenSha,
+      tags: tags.slice(0, 4),
+      score: overall,
+      goalScores: {
+        overall,
+        marriage: marriageScore,
+        career: careerScore,
+        move: moveScore
+      },
+      levelLabel,
+      suitable: suitable.slice(0, 4),
+      avoid: avoid.slice(0, 3),
+      bestHours,
+      summary: `${y}年${m}月${d}日（${dayGZ.text}日 · ${jianChu}日）流日透「${sGod}」、坐「${bGod}」，${overall >= 76 ? '与你的本命喜用气场高度贴合，适合把重要约定和关键推进放在今天。' : overall >= 62 ? '整体气场平和可控，按计划稳步交付就能拿到踏实进展。' : '当日外在波动或燥气偏重，放慢节奏、保护精力与沟通耐心就是最好的赢法。'}`
+    };
+  }
+
+  function analyzeCalendarMonth(chart, solarYear, solarMonth, goalKey) {
+    const y = Number(solarYear);
+    const m = Number(solarMonth);
+    const goal = ['overall', 'marriage', 'career', 'move'].includes(goalKey) ? goalKey : 'overall';
+    const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const firstWeekdaySun0 = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+    const leadingBlanks = (firstWeekdaySun0 + 6) % 7; // 周一为第 0 列
+
+    const days = [];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const info = analyzeDay(chart, y, m, d);
+      info.activeGoalScore = info.goalScores[goal];
+      days.push(info);
+    }
+
+    // 标出本月前 5 个最适合当前择吉目标的推荐吉日（得分 >= 76）
+    const ranked = [...days].sort((a, b) => b.activeGoalScore - a.activeGoalScore);
+    const topDays = ranked.filter((d) => d.activeGoalScore >= 76).slice(0, 5);
+    const topKeys = new Set(topDays.map((d) => d.dateKey));
+    const badgeMap = {
+      overall: '向阳吉',
+      marriage: '宜婚喜',
+      career: '宜签约',
+      move: '宜置业'
+    };
+
+    days.forEach((d) => {
+      d.isTopPick = topKeys.has(d.dateKey);
+      d.topBadge = d.isTopPick ? badgeMap[goal] : '';
+    });
+
+    return {
+      solarYear: y,
+      solarMonth: m,
+      goal,
+      leadingBlanks,
+      days,
+      topDays: topDays.sort((a, b) => a.solarDay - b.solarDay)
+    };
+  }
+
   return {
     scoreGanZhiForChart,
     analyzeYear,
     computeTopicSignals,
+    buildDetailedColumns,
+    analyzeDay,
+    analyzeCalendarMonth,
     buildAIPrompt,
     buildSystemPrompt,
     answerQuestionLocally

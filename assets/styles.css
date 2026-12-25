@@ -1845,6 +1845,669 @@ body {
   color: var(--blue-main);
 }
 
+/* ---------------- 问真风专业细盘 & 岁运联动 ---------------- */
+.chart-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.detail-chart-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detail-table-scroll {
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line-soft);
+  background: var(--cream-soft);
+}
+
+.detail-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  display: grid;
+}
+
+.detail-row {
+  display: grid;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+}
+
+.detail-cell {
+  padding: 9px 8px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ink-main);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-right: 1px solid rgba(35, 42, 52, 0.05);
+}
+
+.detail-cell:last-child {
+  border-right: none;
+}
+
+.detail-cell.is-row-head {
+  background: var(--cream-card);
+  color: var(--ink-muted);
+  font-weight: 700;
+  font-size: 11.8px;
+}
+
+.detail-cell.is-day-col {
+  background: var(--blue-mist);
+}
+
+.detail-cell.is-luck-col {
+  background: rgba(255, 253, 249, 0.72);
+}
+
+.detail-cell.is-luck-start {
+  border-left: 1.5px dashed var(--line-blue);
+}
+
+.detail-head-row .detail-cell {
+  padding: 11px 6px;
+  background: var(--cream-card);
+}
+
+.detail-head-row .detail-cell.is-day-col {
+  background: var(--blue-main);
+  color: var(--cream-card);
+}
+
+.detail-head-row .detail-cell.is-luck-col {
+  background: var(--blue-pale);
+  color: var(--blue-main);
+}
+
+.detail-col-title {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.detail-col-sub {
+  font-size: 10.5px;
+  opacity: 0.78;
+  font-weight: 600;
+}
+
+.detail-main-star {
+  font-weight: 800;
+  color: var(--blue-main);
+  font-size: 12.5px;
+}
+
+.detail-gz-big {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--ink-main);
+}
+
+.detail-gz-big.is-blue {
+  color: var(--blue-main);
+}
+
+.detail-gz-el {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.detail-hidden-item {
+  font-size: 11.5px;
+  color: var(--ink-sub);
+  line-height: 1.4;
+}
+
+.detail-hidden-item b {
+  color: var(--ink-main);
+  margin-right: 3px;
+}
+
+.detail-sha-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+
+.detail-sha-chip {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--cream-card);
+  border: 1px solid var(--line-soft);
+  color: var(--ink-sub);
+}
+
+.detail-sha-chip.is-star {
+  background: var(--blue-pale);
+  border-color: var(--line-blue);
+  color: var(--blue-main);
+}
+
+.detail-live-strip {
+  padding: 12px 15px;
+  border-radius: var(--radius-md);
+  background: var(--blue-mist);
+  border: 1px solid var(--line-blue);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.live-strip-label {
+  font-weight: 800;
+  color: var(--blue-main);
+  margin-right: 2px;
+}
+
+.live-rel-pill {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11.8px;
+  font-weight: 700;
+  background: var(--cream-card);
+  color: var(--ink-sub);
+  border: 1px solid var(--line-soft);
+}
+
+.live-rel-pill.is-good {
+  background: var(--blue-pale);
+  border-color: var(--line-blue);
+  color: var(--blue-main);
+}
+
+.live-rel-pill.is-warn {
+  background: var(--ink-pale);
+  color: var(--ink-main);
+}
+
+.detail-day-clear {
+  margin-left: auto;
+  border: 1px solid var(--line-blue);
+  background: var(--cream-card);
+  color: var(--blue-main);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.detail-drill-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--cream-soft);
+  border: 1px solid var(--line-soft);
+}
+
+.drill-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.drill-label {
+  width: 38px;
+  flex-shrink: 0;
+  padding-top: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.drill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+
+.drill-chip {
+  border: 1px solid var(--line-soft);
+  background: var(--cream-card);
+  color: var(--ink-sub);
+  padding: 5px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.25;
+  transition: all 0.15s ease;
+}
+
+.drill-chip small {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.72;
+}
+
+.drill-chip:hover {
+  border-color: var(--line-blue);
+  color: var(--blue-main);
+}
+
+.drill-chip.active {
+  background: var(--blue-main);
+  border-color: var(--blue-main);
+  color: var(--cream-card);
+}
+
+.drill-chip.active small {
+  opacity: 0.88;
+}
+
+/* ---------------- 万年历风：个人专属向阳日历 & 择吉 ---------------- */
+.btn-sm {
+  height: 32px;
+  padding: 0 13px;
+  font-size: 12.2px;
+}
+
+.almanac-goals {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.almanac-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.almanac-nav-group,
+.almanac-jump-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.almanac-month-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink-main);
+  min-width: 112px;
+  text-align: center;
+}
+
+.almanac-top-picks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--blue-mist);
+  border: 1px solid var(--line-blue);
+  margin-bottom: 16px;
+  font-size: 12.5px;
+  color: var(--ink-sub);
+}
+
+.almanac-top-picks strong {
+  color: var(--blue-main);
+}
+
+.top-pick-btn {
+  border: 1px solid var(--line-blue);
+  background: var(--cream-card);
+  color: var(--blue-main);
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.top-pick-btn:hover,
+.top-pick-btn.active {
+  background: var(--blue-main);
+  color: var(--cream-card);
+}
+
+.almanac-layout {
+  display: grid;
+  grid-template-columns: 1.18fr 0.82fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.almanac-calendar-panel {
+  background: var(--cream-soft);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+}
+
+.almanac-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.almanac-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.alm-cell-empty {
+  min-height: 68px;
+}
+
+.alm-day-cell {
+  position: relative;
+  min-height: 70px;
+  padding: 7px 4px 6px;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: var(--cream-card);
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.15s ease;
+}
+
+.alm-day-cell:hover {
+  border-color: var(--line-blue);
+  transform: translateY(-1px);
+}
+
+.alm-day-cell.is-top {
+  background: var(--blue-mist);
+  border-color: var(--line-blue);
+}
+
+.alm-day-cell.is-low {
+  background: var(--ink-pale);
+  opacity: 0.84;
+}
+
+.alm-day-cell.is-selected {
+  background: var(--blue-main);
+  border-color: var(--blue-main);
+  color: var(--cream-card);
+  box-shadow: 0 8px 18px rgba(22, 104, 178, 0.22);
+}
+
+.alm-day-num {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.alm-day-lunar {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.alm-day-lunar.is-term {
+  color: var(--blue-main);
+  font-weight: 800;
+}
+
+.alm-day-gz {
+  font-size: 10px;
+  color: var(--ink-sub);
+  opacity: 0.85;
+}
+
+.alm-day-badge {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: var(--blue-pale);
+  color: var(--blue-main);
+}
+
+.alm-day-cell.is-selected .alm-day-lunar,
+.alm-day-cell.is-selected .alm-day-gz {
+  color: rgba(255, 253, 249, 0.88);
+}
+
+.alm-day-cell.is-selected .alm-day-badge {
+  background: rgba(255, 253, 249, 0.22);
+  color: var(--cream-card);
+}
+
+/* 沉浸式每日向阳签大卡 */
+.daily-sign-card {
+  background: var(--cream-soft);
+  border: 1px solid var(--line-blue);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.sign-hero {
+  background: var(--blue-main);
+  color: var(--cream-card);
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sign-date-big {
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.sign-date-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sign-date-meta span {
+  font-size: 12.5px;
+  opacity: 0.9;
+  font-weight: 600;
+}
+
+.sign-date-meta strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.sign-score-box {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.sign-score-pill {
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--cream-card);
+  color: var(--blue-main);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.sign-level-tag {
+  font-size: 11.5px;
+  opacity: 0.9;
+  font-weight: 700;
+}
+
+.sign-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sign-gz-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sign-gz-strip span {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--cream-card);
+  border: 1px solid var(--line-soft);
+  color: var(--ink-sub);
+}
+
+.sign-gz-strip span.is-accent {
+  background: var(--blue-pale);
+  border-color: var(--line-blue);
+  color: var(--blue-main);
+}
+
+.sign-summary {
+  font-size: 13px;
+  color: var(--ink-sub);
+  line-height: 1.62;
+}
+
+.sign-yiji-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sign-yiji-box {
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  background: var(--cream-card);
+  border: 1px solid var(--line-soft);
+}
+
+.sign-yiji-box.is-yi {
+  background: var(--blue-mist);
+  border-color: var(--line-blue);
+}
+
+.sign-yiji-title {
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 6px;
+  color: var(--blue-main);
+}
+
+.sign-yiji-box.is-ji .sign-yiji-title {
+  color: var(--ink-main);
+}
+
+.sign-yiji-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-sub);
+}
+
+.sign-hours-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sign-hours-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-sub);
+}
+
+.sign-hours-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.sign-hour-chip {
+  padding: 8px 6px;
+  border-radius: 12px;
+  background: var(--cream-card);
+  border: 1px solid var(--line-soft);
+  text-align: center;
+}
+
+.sign-hour-chip strong {
+  display: block;
+  font-size: 12.5px;
+  color: var(--blue-main);
+}
+
+.sign-hour-chip small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.sign-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.sign-actions .btn {
+  flex: 1;
+  min-width: 140px;
+}
+
 .empty-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1866,7 +2529,7 @@ body {
 @media (max-width: 960px) {
   .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field-date-group, .field-city, .field-submit { grid-column: span 2; }
-  .two-col-grid, .fortune-overview, .insights-grid, .pair-setup-grid, .pair-hero-grid { grid-template-columns: 1fr; }
+  .two-col-grid, .fortune-overview, .insights-grid, .pair-setup-grid, .pair-hero-grid, .almanac-layout { grid-template-columns: 1fr; }
   .hero-center-score { max-width: 100%; order: -1; }
   .aspects-grid, .topic-radar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .starter-grid { grid-template-columns: 1fr; }

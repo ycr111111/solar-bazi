@@ -241,24 +241,58 @@
     <div id="resultRoot" class="result-stack hidden">
       <!-- 沉浸式快捷章节导航胶囊 -->
       <div id="sectionQuickNav" class="section-quick-nav" aria-label="命盘章节快捷定位">
-        <button type="button" class="sec-nav-pill active" data-jump-sec="secChart">四柱星图</button>
+        <button type="button" class="sec-nav-pill active" data-jump-sec="secChart">四柱 / 专业细盘</button>
         <button type="button" class="sec-nav-pill" data-jump-sec="secTopicRadar">年度专项信号</button>
         <button type="button" class="sec-nav-pill" data-jump-sec="secDayun">十年大运</button>
         <button type="button" class="sec-nav-pill" data-jump-sec="secFortune">12 流月日历</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secAlmanac">📅 专属日历 / 择吉</button>
         <button type="button" class="sec-nav-pill is-highlight" data-jump-sec="aiWorkbench">✨ 带着问题去深问 →</button>
       </div>
 
-      <!-- 1. 四柱命盘卡 -->
+      <!-- 1. 四柱命盘卡（支持极简星图 / 问真风专业细盘切换与岁运并排联动） -->
       <section class="card chart-card reveal-section" id="secChart">
         <div class="card-head">
           <div>
             <span class="pill pill-coral">四柱命盘 · 东方星图</span>
             <h2 class="card-title" id="chartHeadline">命盘核心结构</h2>
           </div>
-          <div class="meta-badges" id="chartMetaBadges"></div>
+          <div class="chart-head-right">
+            <div class="calendar-switch mini" id="chartViewSwitch" role="tablist" aria-label="排盘视图切换">
+              <button type="button" class="switch-btn active" data-chartview="simple">极简星图</button>
+              <button type="button" class="switch-btn" data-chartview="detail">专业细盘 · 联动</button>
+            </div>
+            <div class="meta-badges" id="chartMetaBadges"></div>
+          </div>
         </div>
 
+        <!-- 极简星图视图 -->
         <div class="pillars-grid" id="pillarsGrid"></div>
+
+        <!-- 问真八字风：专业细盘 + 大运/流年/流月/流日动态并排联动视图 -->
+        <div id="detailChartWrap" class="detail-chart-wrap hidden">
+          <div class="detail-table-scroll">
+            <div id="detailChartTable" class="detail-table"></div>
+          </div>
+
+          <!-- 实时引动关系与神煞触发带 -->
+          <div id="detailLiveStrip" class="detail-live-strip"></div>
+
+          <!-- 大运 / 流年 / 流月 三层快速联动点选带 -->
+          <div class="detail-drill-panel">
+            <div class="drill-row">
+              <span class="drill-label">大运</span>
+              <div id="detailDayunRow" class="drill-chips"></div>
+            </div>
+            <div class="drill-row">
+              <span class="drill-label">流年</span>
+              <div id="detailYearRow" class="drill-chips"></div>
+            </div>
+            <div class="drill-row">
+              <span class="drill-label">流月</span>
+              <div id="detailMonthRow" class="drill-chips"></div>
+            </div>
+          </div>
+        </div>
 
         <div class="calendar-meta-strip" id="calendarMetaStrip"></div>
       </section>
@@ -362,6 +396,50 @@
           <p>按精确节气划分公历区间，点击「记录复盘」可写下本月真实体验并保存在本地浏览器</p>
         </div>
         <div class="months-grid" id="monthsGrid"></div>
+      </section>
+
+      <!-- 5.5 万年历风：个人专属向阳日历 & 择吉挑好日子 -->
+      <section class="card almanac-card reveal-section" id="secAlmanac">
+        <div class="card-head">
+          <div>
+            <span class="pill pill-sky">万年历 × 个人八字 · 千人千面择吉</span>
+            <h2 class="card-title">个人专属向阳日历 · 每日运势签与挑好日子</h2>
+          </div>
+          <div class="almanac-goals" id="almanacGoalTabs" role="tablist" aria-label="择吉场景筛选">
+            <button type="button" class="topic-tab active" data-goal="overall">✨ 综合日运</button>
+            <button type="button" class="topic-tab" data-goal="marriage">💍 领证 / 订婚</button>
+            <button type="button" class="topic-tab" data-goal="career">💼 面试 / 签约</button>
+            <button type="button" class="topic-tab" data-goal="move">🏠 搬家 / 置业</button>
+          </div>
+        </div>
+
+        <!-- 月份翻页与快捷定位栏 -->
+        <div class="almanac-toolbar">
+          <div class="almanac-nav-group">
+            <button type="button" class="btn btn-soft btn-sm" id="btnAlmPrevMonth">‹ 上月</button>
+            <strong id="almanacMonthTitle" class="almanac-month-title">2027 年 11 月</strong>
+            <button type="button" class="btn btn-soft btn-sm" id="btnAlmNextMonth">下月 ›</button>
+          </div>
+          <div class="almanac-jump-group">
+            <button type="button" class="btn btn-soft btn-sm" id="btnAlmToday">回到今天</button>
+            <button type="button" class="btn btn-sun-outline btn-sm" id="btnAlmJumpBest">跳到流年高光月</button>
+          </div>
+        </div>
+
+        <!-- 本月推荐吉日快捷条 -->
+        <div id="almanacTopPicks" class="almanac-top-picks"></div>
+
+        <!-- 主体双栏：左万年历网格 + 右沉浸式每日向阳签 -->
+        <div class="almanac-layout">
+          <div class="almanac-calendar-panel">
+            <div class="almanac-weekdays">
+              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+            </div>
+            <div id="almanacGrid" class="almanac-grid"></div>
+          </div>
+
+          <aside id="dailySignCard" class="daily-sign-card" aria-live="polite"></aside>
+        </div>
       </section>
     </div>
     </div><!-- /#singleView -->

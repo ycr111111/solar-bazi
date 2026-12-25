@@ -102,6 +102,13 @@
   const state = {
     appMode: 'single',       // 'single' | 'pair'
     aiContext: 'single',     // 'single' | 'pair'
+    chartView: 'simple',     // 'simple' | 'detail'
+    selectedDetailMonthIdx: 0, // 0..11 对应流年 12 流月索引
+    selectedDetailDay: null,   // 可从万年历带入的流日对象
+    almanacYear: new Date().getFullYear(),
+    almanacMonth: new Date().getMonth() + 1,
+    almanacGoal: 'overall',    // 'overall' | 'marriage' | 'career' | 'move'
+    selectedAlmanacDateKey: '',
     activeTopic: 'marriage', // 'marriage' | 'career' | 'wealth' | 'general'
     realityStatus: '',       // 用户勾选的现实状态
     hasAskedOnce: false,
@@ -152,6 +159,22 @@
     btnJumpPairFromAi: $('btnJumpPairFromAi'),
     llmGentleHint: $('llmGentleHint'),
     btnQuickDeepSeek: $('btnQuickDeepSeek'),
+    chartViewSwitch: $('chartViewSwitch'),
+    detailChartWrap: $('detailChartWrap'),
+    detailChartTable: $('detailChartTable'),
+    detailLiveStrip: $('detailLiveStrip'),
+    detailDayunRow: $('detailDayunRow'),
+    detailYearRow: $('detailYearRow'),
+    detailMonthRow: $('detailMonthRow'),
+    almanacGoalTabs: $('almanacGoalTabs'),
+    btnAlmPrevMonth: $('btnAlmPrevMonth'),
+    btnAlmNextMonth: $('btnAlmNextMonth'),
+    btnAlmToday: $('btnAlmToday'),
+    btnAlmJumpBest: $('btnAlmJumpBest'),
+    almanacMonthTitle: $('almanacMonthTitle'),
+    almanacTopPicks: $('almanacTopPicks'),
+    almanacGrid: $('almanacGrid'),
+    dailySignCard: $('dailySignCard'),
     form: $('baziForm'),
     btnCalLunar: $('btnCalLunar'),
     btnCalSolar: $('btnCalSolar'),
@@ -549,6 +572,8 @@
     state.chatHistory = [];
     state.hasAskedOnce = false;
     state.realityStatus = '';
+    state.selectedDetailDay = null;
+    state.selectedAlmanacDateKey = '';
     updateLeapControl();
     renderPersonASummary(null);
     updateVisibilityStates();
@@ -604,12 +629,260 @@
   function renderAll(chart, yearReport) {
     renderBoundaryBanner(chart);
     renderFourPillars(chart);
+    renderDetailChart(chart, yearReport);
     renderTopicRadar(chart, yearReport);
     renderElementsAndRelations(chart);
     renderInsights(chart);
     renderDayun(chart, yearReport);
     renderFortune(chart, yearReport);
+    renderAlmanacSection(chart, yearReport);
     renderAIPrompt(chart, yearReport);
+  }
+
+  // ---------------- 问真风专业细盘（原局四柱 + 大运/流年/流月/流日动态联动） ----------------
+  function applyChartViewMode() {
+    if (!el.chartViewSwitch) return;
+    const isDetail = state.chartView === 'detail';
+    el.chartViewSwitch.querySelectorAll('.switch-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.chartview === state.chartView);
+    });
+    el.pillarsGrid.classList.toggle('hidden', isDetail);
+    if (el.detailChartWrap) {
+      el.detailChartWrap.classList.toggle('hidden', !isDetail);
+    }
+  }
+
+  function renderDetailChart(chart, yearReport) {
+    applyChartViewMode();
+    if (!el.detailChartTable || !chart || !yearReport) return;
+
+    // 确保选中的流月索引合法，默认选中当前年份的高光月或首月
+    if (state.selectedDetailMonthIdx < 0 || state.selectedDetailMonthIdx >= yearReport.months.length) {
+      state.selectedDetailMonthIdx = 0;
+    }
+    const activeMonth = yearReport.months[state.selectedDetailMonthIdx] || yearReport.months[0];
+    const activeDayun = yearReport.activeDayun;
+
+    const detail = Fortune.buildDetailedColumns(chart, {
+      dayun: activeDayun,
+      yearReport,
+      monthObj: activeMonth,
+      dayObj: state.selectedDetailDay
+    });
+
+    const cols = detail.columns;
+    const gridTemplate = `66px repeat(${cols.length}, minmax(76px, 1fr))`;
+
+    const colClass = (c, idx) => {
+      const cls = ['detail-cell'];
+      if (c.kind === 'day') cls.push('is-day-col');
+      if (c.kind === 'luck') cls.push('is-luck-col');
+      if (idx === 4) cls.push('is-luck-start');
+      return cls.join(' ');
+    };
+
+    const makeRow = (rowLabel, cellHtmlFn, extraRowClass) => `
+      <div class="detail-row ${extraRowClass || ''}" style="grid-template-columns:${gridTemplate}">
+        <div class="detail-cell is-row-head">${rowLabel}</div>
+        ${cols.map((c, idx) => `<div class="${colClass(c, idx)}">${cellHtmlFn(c, idx)}</div>`).join('')}
+      </div>
+    `;
+
+    el.detailChartTable.innerHTML = [
+      makeRow('柱位', (c) => `<span class="detail-col-title">${c.label}</span><span class="detail-col-sub">${c.subLabel}</span>`, 'detail-head-row'),
+      makeRow('主星', (c) => `<span class="detail-main-star">${c.mainStar}</span>`),
+      makeRow('天干', (c) => `<span class="detail-gz-big ${c.kind === 'day' || c.kind === 'luck' ? 'is-blue' : ''}">${c.stemText}</span><span class="detail-gz-el">${c.stemElement}</span>`),
+      makeRow('地支', (c) => `<span class="detail-gz-big ${c.kind === 'day' ? 'is-blue' : ''}">${c.branchText}</span><span class="detail-gz-el">${c.branchElement}</span>`),
+      makeRow('藏干', (c) => c.hidden.map((h) => `<span class="detail-hidden-item"><b>${h.text}</b>${h.tenGod}</span>`).join('')),
+      makeRow('星运', (c) => `<span>${c.starLuck}</span>`),
+      makeRow('自坐', (c) => `<span>${c.selfSeat}</span>`),
+      makeRow('空亡', (c) => `<span>${c.xunKong}</span>`),
+      makeRow('纳音', (c) => `<span>${c.naYin}</span>`),
+      makeRow('神煞', (c) => c.shenSha.length
+        ? `<div class="detail-sha-wrap">${c.shenSha.map((s) => `<span class="detail-sha-chip ${['红鸾', '天喜', '天乙贵人', '文昌'].includes(s) ? 'is-star' : ''}">${s}</span>`).join('')}</div>`
+        : '<span style="opacity:.45">—</span>')
+    ].join('');
+
+    // 实时引动关系带
+    const starPills = detail.liveStars.map((s) => `<span class="live-rel-pill is-good">✦ ${s.label}</span>`);
+    const relPills = detail.liveRelations.map((r) => {
+      const toneCls = r.level === 'positive' ? 'is-good' : (r.level === 'alert' || r.level === 'warn' ? 'is-warn' : '');
+      return `<span class="live-rel-pill ${toneCls}" title="${escapeHtml(r.detail)}">${escapeHtml(r.title)} · ${escapeHtml(r.detail)}</span>`;
+    });
+    const clearDayBtn = state.selectedDetailDay
+      ? `<button type="button" class="detail-day-clear" id="btnClearDetailDay">已叠加流日 ${state.selectedDetailDay.solarMonth}.${state.selectedDetailDay.solarDay}(${state.selectedDetailDay.dayGZ.text}) ×</button>`
+      : '';
+    el.detailLiveStrip.innerHTML = `
+      <span class="live-strip-label">实时引动：</span>
+      ${starPills.concat(relPills).join('') || '<span class="live-rel-pill">当前选中岁运与原局气场平和相安</span>'}
+      ${clearDayBtn}
+    `;
+
+    // 三层快速联动点选带：大运 / 流年 / 流月
+    el.detailDayunRow.innerHTML = chart.dayun.list
+      .map((d) => {
+        const active = activeDayun && activeDayun.index === d.index;
+        return `<button type="button" class="drill-chip ${active ? 'active' : ''}" data-drill-dayun="${d.startYear}">
+          <span>${d.text}</span><small>${d.startYear}</small>
+        </button>`;
+      })
+      .join('');
+
+    const spanStart = activeDayun ? activeDayun.startYear : (yearReport.year - 4);
+    const spanEnd = activeDayun ? activeDayun.endYear : (yearReport.year + 5);
+    const yearsHtml = [];
+    for (let yy = spanStart; yy <= spanEnd; yy++) {
+      const ygz = Cal.getYearGanZhi(yy);
+      yearsHtml.push(`<button type="button" class="drill-chip ${yy === yearReport.year ? 'active' : ''}" data-drill-year="${yy}">
+        <span>${ygz.text}</span><small>${yy}</small>
+      </button>`);
+    }
+    el.detailYearRow.innerHTML = yearsHtml.join('');
+
+    el.detailMonthRow.innerHTML = yearReport.months
+      .map((m, idx) => `<button type="button" class="drill-chip ${idx === state.selectedDetailMonthIdx ? 'active' : ''}" data-drill-month="${idx}">
+        <span>${m.text}</span><small>${m.lunarName}</small>
+      </button>`)
+      .join('');
+  }
+
+  // ---------------- 万年历风：个人专属向阳日历 & 择吉挑好日子 ----------------
+  function renderAlmanacSection(chart, yearReport) {
+    if (!el.almanacGrid || !chart) return;
+    // 首次进入若尚未选过日期，自动定位到今天（或若查看未来流年，可通过按钮一键跳）
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${Cal.pad2(now.getMonth() + 1)}-${Cal.pad2(now.getDate())}`;
+    if (!state.selectedAlmanacDateKey) {
+      state.almanacYear = now.getFullYear();
+      state.almanacMonth = now.getMonth() + 1;
+      state.selectedAlmanacDateKey = todayKey;
+    }
+
+    if (el.almanacGoalTabs) {
+      el.almanacGoalTabs.querySelectorAll('[data-goal]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.goal === state.almanacGoal);
+      });
+    }
+
+    const monthData = Fortune.analyzeCalendarMonth(chart, state.almanacYear, state.almanacMonth, state.almanacGoal);
+    el.almanacMonthTitle.textContent = `${monthData.solarYear} 年 ${monthData.solarMonth} 月`;
+
+    // 确保当前月有选中日
+    let selectedDay = monthData.days.find((d) => d.dateKey === state.selectedAlmanacDateKey);
+    if (!selectedDay) {
+      selectedDay = monthData.topDays[0] || monthData.days[0];
+      state.selectedAlmanacDateKey = selectedDay.dateKey;
+    }
+
+    // 推荐吉日快捷条
+    const goalNames = { overall: '综合向阳吉日', marriage: '领证 / 订婚吉日', career: '面试 / 签约吉日', move: '搬家 / 置业吉日' };
+    if (monthData.topDays.length) {
+      el.almanacTopPicks.innerHTML = `
+        <strong>本月${goalNames[state.almanacGoal]}：</strong>
+        ${monthData.topDays
+          .map((d) => `<button type="button" class="top-pick-btn ${d.dateKey === selectedDay.dateKey ? 'active' : ''}" data-pick-date="${d.dateKey}">${d.solarMonth}月${d.solarDay}日（${d.dayGZ.text} · ${d.activeGoalScore}分）</button>`)
+          .join('')}
+      `;
+    } else {
+      el.almanacTopPicks.innerHTML = `<strong>本月${goalNames[state.almanacGoal]}：</strong><span>本月以平稳日常为主，可点按下方日期查看专属吉时，或翻到高光月份择吉。</span>`;
+    }
+
+    // 更新“跳到流年高光月”按钮文案
+    if (el.btnAlmJumpBest && yearReport && yearReport.bestMonths && yearReport.bestMonths[0]) {
+      const bm = yearReport.bestMonths[0];
+      const startM = Number(bm.solarRange.split('.')[0]) || 1;
+      el.btnAlmJumpBest.textContent = `跳到 ${yearReport.year}年${startM}月（高光月）`;
+      el.btnAlmJumpBest.dataset.jumpY = bm.startYear || yearReport.year;
+      el.btnAlmJumpBest.dataset.jumpM = startM;
+    }
+
+    // 渲染整月 7 列格子
+    const blanks = Array(monthData.leadingBlanks).fill('<div class="alm-cell-empty"></div>').join('');
+    const cells = monthData.days
+      .map((d) => {
+        const cls = ['alm-day-cell'];
+        if (d.isTopPick) cls.push('is-top');
+        else if (d.activeGoalScore <= 55) cls.push('is-low');
+        if (d.dateKey === selectedDay.dateKey) cls.push('is-selected');
+        return `
+          <button type="button" class="${cls.join(' ')}" data-pick-date="${d.dateKey}">
+            ${d.topBadge ? `<span class="alm-day-badge">${d.topBadge}</span>` : ''}
+            <span class="alm-day-num">${d.solarDay}</span>
+            <span class="alm-day-lunar ${d.exactTermName ? 'is-term' : ''}">${d.lunarShort}</span>
+            <span class="alm-day-gz">${d.dayGZ.text}·${d.jianChu}</span>
+          </button>`;
+      })
+      .join('');
+    el.almanacGrid.innerHTML = blanks + cells;
+
+    renderDailySignCard(selectedDay);
+  }
+
+  function renderDailySignCard(day) {
+    if (!el.dailySignCard || !day) return;
+    const goalScore = day.goalScores[state.almanacGoal] || day.score;
+    const goalScoreLabel = {
+      overall: `日运 ${day.score} 分`,
+      marriage: `婚喜 ${goalScore} 分`,
+      career: `事业 ${goalScore} 分`,
+      move: `置业 ${goalScore} 分`
+    }[state.almanacGoal];
+
+    el.dailySignCard.innerHTML = `
+      <div class="sign-hero">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div class="sign-date-big">${Cal.pad2(day.solarDay)}</div>
+          <div class="sign-date-meta">
+            <span>${day.solarYear}年${day.solarMonth}月 · 星期${day.weekday}${day.exactTermName ? ` · ${day.exactTermName}` : ''}</span>
+            <strong>农历${day.lunar.monthStr}${day.lunar.dayStr} · ${day.jianChu}日</strong>
+          </div>
+        </div>
+        <div class="sign-score-box">
+          <span class="sign-score-pill">${goalScoreLabel}</span>
+          <span class="sign-level-tag">${day.levelLabel}</span>
+        </div>
+      </div>
+
+      <div class="sign-body">
+        <div class="sign-gz-strip">
+          <span>${day.yearGZ.text}年</span>
+          <span>${day.monthGZ.text}月</span>
+          <span class="is-accent">${day.dayGZ.text}日（${day.tenGod}）</span>
+          ${day.shenSha.slice(0, 3).map((s) => `<span class="is-accent">✦ ${s}</span>`).join('')}
+        </div>
+
+        <p class="sign-summary">${day.summary}</p>
+
+        <div class="sign-yiji-grid">
+          <div class="sign-yiji-box is-yi">
+            <div class="sign-yiji-title">☀ 专属今日宜</div>
+            <div class="sign-yiji-list">
+              ${day.suitable.map((x) => `<span>· ${x}</span>`).join('')}
+            </div>
+          </div>
+          <div class="sign-yiji-box is-ji">
+            <div class="sign-yiji-title">🛡 专属今日忌</div>
+            <div class="sign-yiji-list">
+              ${day.avoid.map((x) => `<span>· ${x}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="sign-hours-wrap">
+          <div class="sign-hours-title">⏰ 今日 3 个专属向阳吉时</div>
+          <div class="sign-hours-row">
+            ${day.bestHours
+              .map((h) => `<div class="sign-hour-chip"><strong>${h.branchText}时 (${h.gzText})</strong><small>${h.clockRange}</small><small>${h.reason}</small></div>`)
+              .join('')}
+          </div>
+        </div>
+
+        <div class="sign-actions">
+          <button type="button" class="btn btn-sun-outline btn-sm" id="btnDayToDetail" data-date-key="${day.dateKey}">代入专业细盘看联动 →</button>
+          <button type="button" class="btn btn-sun btn-sm" id="btnDayAskAi" data-date-key="${day.dateKey}">问 AI 这一天适合办大事吗</button>
+        </div>
+      </div>
+    `;
   }
 
   function renderTopicRadar(chart, yearReport) {
@@ -2332,11 +2605,161 @@
       runCalculation(true);
     });
 
-    // SVG 月份点点击跳转对应流月卡片
+    // 问真风专业细盘：视图切换 & 大运/流年/流月联动点选
+    if (el.chartViewSwitch) {
+      el.chartViewSwitch.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-chartview]');
+        if (!btn) return;
+        state.chartView = btn.dataset.chartview;
+        applyChartViewMode();
+        if (state.chartView === 'detail' && state.currentChart && state.currentYearReport) {
+          renderDetailChart(state.currentChart, state.currentYearReport);
+        }
+      });
+    }
+
+    if (el.detailChartWrap) {
+      el.detailChartWrap.addEventListener('click', (e) => {
+        if (e.target.closest('#btnClearDetailDay')) {
+          state.selectedDetailDay = null;
+          renderDetailChart(state.currentChart, state.currentYearReport);
+          showToast('已移除细盘中的流日列');
+          return;
+        }
+        const dyBtn = e.target.closest('[data-drill-dayun]');
+        if (dyBtn) {
+          el.inputTargetYear.value = Number(dyBtn.dataset.drillDayun);
+          state.selectedDetailMonthIdx = 0;
+          state.selectedDetailDay = null;
+          runCalculation(true);
+          return;
+        }
+        const yBtn = e.target.closest('[data-drill-year]');
+        if (yBtn) {
+          el.inputTargetYear.value = Number(yBtn.dataset.drillYear);
+          state.selectedDetailDay = null;
+          runCalculation(true);
+          return;
+        }
+        const mBtn = e.target.closest('[data-drill-month]');
+        if (mBtn) {
+          state.selectedDetailMonthIdx = Number(mBtn.dataset.drillMonth);
+          state.selectedDetailDay = null;
+          renderDetailChart(state.currentChart, state.currentYearReport);
+        }
+      });
+    }
+
+    // 万年历风：择吉场景切换、上下月翻页、日期点选与联动细盘/AI
+    if (el.almanacGoalTabs) {
+      el.almanacGoalTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-goal]');
+        if (!btn || !state.currentChart) return;
+        state.almanacGoal = btn.dataset.goal;
+        renderAlmanacSection(state.currentChart, state.currentYearReport);
+      });
+    }
+
+    const shiftAlmanacMonth = (delta) => {
+      if (!state.currentChart) return;
+      let y = state.almanacYear;
+      let m = state.almanacMonth + delta;
+      if (m < 1) { m = 12; y -= 1; }
+      if (m > 12) { m = 1; y += 1; }
+      if (y < 1902 || y > 2099) return;
+      state.almanacYear = y;
+      state.almanacMonth = m;
+      state.selectedAlmanacDateKey = `${y}-${Cal.pad2(m)}-01`;
+      renderAlmanacSection(state.currentChart, state.currentYearReport);
+    };
+
+    if (el.btnAlmPrevMonth) el.btnAlmPrevMonth.addEventListener('click', () => shiftAlmanacMonth(-1));
+    if (el.btnAlmNextMonth) el.btnAlmNextMonth.addEventListener('click', () => shiftAlmanacMonth(1));
+
+    if (el.btnAlmToday) {
+      el.btnAlmToday.addEventListener('click', () => {
+        if (!state.currentChart) return;
+        const now = new Date();
+        state.almanacYear = now.getFullYear();
+        state.almanacMonth = now.getMonth() + 1;
+        state.selectedAlmanacDateKey = `${now.getFullYear()}-${Cal.pad2(now.getMonth() + 1)}-${Cal.pad2(now.getDate())}`;
+        renderAlmanacSection(state.currentChart, state.currentYearReport);
+      });
+    }
+
+    if (el.btnAlmJumpBest) {
+      el.btnAlmJumpBest.addEventListener('click', () => {
+        if (!state.currentChart) return;
+        const jy = Number(el.btnAlmJumpBest.dataset.jumpY) || state.targetYear;
+        const jm = Number(el.btnAlmJumpBest.dataset.jumpM) || 1;
+        state.almanacYear = jy;
+        state.almanacMonth = jm;
+        state.selectedAlmanacDateKey = `${jy}-${Cal.pad2(jm)}-01`;
+        renderAlmanacSection(state.currentChart, state.currentYearReport);
+        showToast(`已定位到 ${jy}年${jm}月，挑一个高分向阳吉日吧 ☀`);
+      });
+    }
+
+    const handlePickAlmanacDate = (e) => {
+      const btn = e.target.closest('[data-pick-date]');
+      if (!btn || !state.currentChart) return;
+      state.selectedAlmanacDateKey = btn.dataset.pickDate;
+      renderAlmanacSection(state.currentChart, state.currentYearReport);
+    };
+    if (el.almanacGrid) el.almanacGrid.addEventListener('click', handlePickAlmanacDate);
+    if (el.almanacTopPicks) el.almanacTopPicks.addEventListener('click', handlePickAlmanacDate);
+
+    if (el.dailySignCard) {
+      el.dailySignCard.addEventListener('click', (e) => {
+        const toDetail = e.target.closest('#btnDayToDetail');
+        if (toDetail && state.currentChart) {
+          const parts = toDetail.dataset.dateKey.split('-').map(Number);
+          const dayObj = Fortune.analyzeDay(state.currentChart, parts[0], parts[1], parts[2]);
+          state.selectedDetailDay = dayObj;
+          state.chartView = 'detail';
+          el.inputTargetYear.value = dayObj.baziYear;
+          runCalculation(true);
+          // 同步流月索引为当日所属节气月
+          if (state.currentYearReport) {
+            const mIdx = state.currentYearReport.months.findIndex((m) => m.branch === dayObj.monthGZ.branch);
+            if (mIdx >= 0) state.selectedDetailMonthIdx = mIdx;
+            renderDetailChart(state.currentChart, state.currentYearReport);
+          }
+          const chartSec = document.getElementById('secChart');
+          if (chartSec) chartSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          showToast(`已将 ${parts[0]}.${parts[1]}.${parts[2]}（${dayObj.dayGZ.text}日）代入专业细盘联动 ☀`);
+          return;
+        }
+
+        const askAi = e.target.closest('#btnDayAskAi');
+        if (askAi && state.currentChart) {
+          const parts = askAi.dataset.dateKey.split('-').map(Number);
+          const dayObj = Fortune.analyzeDay(state.currentChart, parts[0], parts[1], parts[2]);
+          const goalAskMap = {
+            overall: `我挑中了公历 ${parts[0]}年${parts[1]}月${parts[2]}日（农历${dayObj.lunar.monthStr}${dayObj.lunar.dayStr}，${dayObj.yearGZ.text}年 ${dayObj.monthGZ.text}月 ${dayObj.dayGZ.text}日，${dayObj.jianChu}日），结合我的八字帮我看看这一天整体运势和适合安排什么重要事情？`,
+            marriage: `我想在公历 ${parts[0]}年${parts[1]}月${parts[2]}日（${dayObj.monthGZ.text}月 ${dayObj.dayGZ.text}日，${dayObj.jianChu}日）订婚、领证或见家长，结合我的八字夫妻宫和红鸾天喜看看这天吉不吉利，哪个时辰最好？`,
+            career: `我计划在公历 ${parts[0]}年${parts[1]}月${parts[2]}日（${dayObj.monthGZ.text}月 ${dayObj.dayGZ.text}日，${dayObj.jianChu}日）面试、谈薪或签重要合同，结合我的八字看看这天顺不顺？`,
+            move: `我计划在公历 ${parts[0]}年${parts[1]}月${parts[2]}日（${dayObj.monthGZ.text}月 ${dayObj.dayGZ.text}日，${dayObj.jianChu}日）搬家、买房签约或处理大额资金，结合我的八字帮我把把关！`
+          };
+          const topicMap = { overall: 'general', marriage: 'marriage', career: 'career', move: 'wealth' };
+          if (state.aiContext !== 'single') switchAiContext('single');
+          selectGuidedTopic(topicMap[state.almanacGoal] || 'general', false);
+          el.aiWorkbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          submitAiQuestion(goalAskMap[state.almanacGoal] || goalAskMap.overall);
+        }
+      });
+    }
+
+    // SVG 月份点点击跳转对应流月卡片（并同步细盘流月）
     el.monthlyChartSvg.addEventListener('click', (e) => {
       const g = e.target.closest('[data-jump-month]');
       if (!g) return;
-      const card = document.getElementById(`monthCard-${g.dataset.jumpMonth}`);
+      const mNum = Number(g.dataset.jumpMonth);
+      state.selectedDetailMonthIdx = Math.max(0, mNum - 1);
+      if (state.currentChart && state.currentYearReport) {
+        renderDetailChart(state.currentChart, state.currentYearReport);
+      }
+      const card = document.getElementById(`monthCard-${mNum}`);
       if (!card) return;
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
       card.classList.add('is-pulse');
