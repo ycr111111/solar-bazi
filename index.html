@@ -56,19 +56,28 @@
           </select>
           <button id="btnSaveProfile" class="btn btn-soft" type="button" title="保存当前出生信息到本地">保存档案</button>
         </div>
-        <button id="btnShareLink" class="btn btn-soft" type="button">🔗 复制分享链接</button>
-        <button id="btnExportCard" class="btn btn-sun-outline" type="button">生成分享卡</button>
+        <button id="btnShareLink" class="btn btn-sun-outline" type="button">📤 分享我的结果</button>
+        <button id="btnExportCard" class="btn btn-soft" type="button">生成色卡海报</button>
         <button id="btnCopyPromptTop" class="btn btn-sun" type="button">复制 AI Prompt</button>
       </div>
     </div>
   </header>
 
   <main class="container main-content">
+    <!-- 来自分享链接的专属顶部提示横幅（当朋友点开专属分享结果链接时展示） -->
+    <div id="sharedViewBanner" class="shared-view-banner hidden" role="region" aria-label="好友分享结果提醒">
+      <div class="shared-view-text">
+        <strong id="sharedViewTitle">☀ 正在查看好友分享的向阳星图结果</strong>
+        <span id="sharedViewSub">包含当日道家心法、易经卦象、八字命盘与紫微斗数完整解析</span>
+      </div>
+      <button type="button" class="btn btn-sun btn-sm" id="btnTryMyOwn">我也要测自己的星图 →</button>
+    </div>
+
     <!-- 主功能模式切换：个人命盘 / 双人合盘 -->
     <nav class="mode-tabs" aria-label="主功能切换">
       <button type="button" class="mode-tab active" data-mode="single" id="tabModeSingle">
-        <span>☀ 个人命盘与流年</span>
-        <small>精准排盘 · 换运日历 · 专项深问</small>
+        <span>☀ 个人星图 · 道易八字紫微</span>
+        <small>先填信息 · 道家心法 · 易经 · 八字 · 紫微</small>
       </button>
       <button type="button" class="mode-tab" data-mode="pair" id="tabModePair">
         <span>💞 双人向阳合盘</span>
@@ -76,76 +85,43 @@
       </button>
     </nav>
 
-    <!-- 三步引导式旅程进度条 -->
-    <nav id="journeyStepper" class="journey-stepper" aria-label="探索进度引导">
+    <!-- 五段引导式旅程进度条（严格对齐：填信息 -> 道家心法 -> 易经64卦 -> 八字命盘 -> 紫微斗数） -->
+    <nav id="journeyStepper" class="journey-stepper five-steps" aria-label="探索进度引导">
       <button type="button" class="journey-step is-active" data-step="1">
         <span class="step-num">1</span>
-        <span class="step-label">道家养心 · 易经起卦<small>先稳心神看当下</small></span>
+        <span class="step-label">填信息</span>
       </button>
       <span class="journey-line" aria-hidden="true"></span>
       <button type="button" class="journey-step" data-step="2">
         <span class="step-num">2</span>
-        <span class="step-label">录入生辰 · 展开星图<small>八字真太阳时</small></span>
+        <span class="step-label">当日道家心法</span>
       </button>
       <span class="journey-line" aria-hidden="true"></span>
       <button type="button" class="journey-step" data-step="3">
         <span class="step-num">3</span>
-        <span class="step-label">命卦合参 · AI 深问<small>定制现实解答</small></span>
+        <span class="step-label">易经 64 卦</span>
+      </button>
+      <span class="journey-line" aria-hidden="true"></span>
+      <button type="button" class="journey-step" data-step="4">
+        <span class="step-num">4</span>
+        <span class="step-label">八字命盘</span>
+      </button>
+      <span class="journey-line" aria-hidden="true"></span>
+      <button type="button" class="journey-step" data-step="5">
+        <span class="step-num">5</span>
+        <span class="step-label">紫微斗数</span>
       </button>
     </nav>
 
     <!-- ================= 视图 A：个人命盘 ================= -->
     <div id="singleView" class="view-stack">
 
-    <!-- 前置模块 1：今日道家心法 · 顺时养气（首屏即见，填生辰后自动升级为个人专属养气签） -->
-    <section class="card dao-front-card reveal-section" id="secDaoFront">
-      <div class="dao-front-head">
-        <div>
-          <span class="pill pill-mint">Step 1 · 道家顺时心法</span>
-          <h2 class="card-title" id="daoFrontTitle">今日道家心法 · 顺时养气</h2>
-        </div>
-        <div class="dao-front-badges" id="daoFrontMeta"></div>
-      </div>
-      <div class="dao-front-body" id="daoFrontBody"></div>
-    </section>
-
-    <!-- 前置模块 2：易经六十四卦 · 静心一事一卦（免排盘可直接起卦，排盘后自动升级命卦合参） -->
-    <section class="card iching-card reveal-section" id="secIChing">
-      <div class="card-head compact">
-        <div>
-          <span class="pill pill-gold">Step 1 · 易经六十四卦 × 道家心法</span>
-          <h2 class="card-title">静心起一卦 · 看看眼下这件事该进还是该守</h2>
-        </div>
-        <span class="strength-chip">易经决当下 · 道家稳心神 · 八字定大势</span>
-      </div>
-
-      <p class="iching-intro">
-        不用等填完资料，现在心里有拿不准的事（比如“2027年要不要结婚”“这份新工作去不去”），静心默念 3 秒直接起一卦——立刻给出 <strong>大白话结论 + 鲜明生活例子 + 道家稳心法</strong>；填完下方生辰后自动升级为「八字 × 易经」命卦合参。
-      </p>
-
-      <form id="ichingForm" class="iching-form" autocomplete="off">
-        <div class="iching-input-main">
-          <input id="inputHexQuestion" type="text" placeholder="写下此刻纠结的一件事（选填），如：2027年我能不能顺利结婚？" />
-        </div>
-        <div class="iching-nums">
-          <input id="inputHexNum1" type="number" min="1" max="999" placeholder="心念数1(选填)" aria-label="心念数字1" />
-          <input id="inputHexNum2" type="number" min="1" max="999" placeholder="心念数2(选填)" aria-label="心念数字2" />
-        </div>
-        <div class="iching-btns">
-          <button type="submit" class="btn btn-sun" id="btnCastHex">☯ 静心感应起一卦</button>
-          <button type="button" class="btn btn-soft hidden" id="btnClearHex">清空卦象</button>
-        </div>
-      </form>
-
-      <div id="ichingResultBox" class="iching-result hidden" aria-live="polite"></div>
-    </section>
-
-    <!-- 输入表单卡 -->
+    <!-- 第 1 站：先填信息（出生信息录入卡） -->
     <section class="card input-card" id="secInput">
       <div class="card-head">
         <div>
-          <span class="pill pill-sun">Step 2 · 出生信息（八字底盘）</span>
-          <h2 class="card-title">输入生辰，解锁个人专属养气日历与命卦合参</h2>
+          <span class="pill pill-sun">Step 1 · 先填信息</span>
+          <h2 class="card-title">输入生辰，一次展开道家心法 · 易经 · 八字 · 紫微</h2>
         </div>
         <div class="calendar-switch" role="tablist" aria-label="历法选择">
           <button type="button" class="switch-btn active" data-cal="lunar" id="btnCalLunar">农历</button>
@@ -238,6 +214,49 @@
       </form>
     </section>
 
+    <!-- 第 2 站：当日道家心法 · 顺时养气（未填生辰显示当日节气心法，填完立刻升级为个人专属养气签） -->
+    <section class="card dao-front-card reveal-section" id="secDaoFront">
+      <div class="dao-front-head">
+        <div>
+          <span class="pill pill-mint">Step 2 · 当日道家心法</span>
+          <h2 class="card-title" id="daoFrontTitle">今日道家心法 · 顺时养气</h2>
+        </div>
+        <div class="dao-front-badges" id="daoFrontMeta"></div>
+      </div>
+      <div class="dao-front-body" id="daoFrontBody"></div>
+    </section>
+
+    <!-- 第 3 站：易经 64 卦 · 静心一事一卦（随时可起卦，填生辰后自动升级「命卦合参」） -->
+    <section class="card iching-card reveal-section" id="secIChing">
+      <div class="card-head compact">
+        <div>
+          <span class="pill pill-gold">Step 3 · 易经 64 卦</span>
+          <h2 class="card-title">静心起一卦 · 看看眼下这件事该进还是该守</h2>
+        </div>
+        <span class="strength-chip">易经决当下 · 道家稳心神 · 八字定大势</span>
+      </div>
+
+      <p class="iching-intro">
+        心里有拿不准的具体事（比如“2027年要不要结婚”“这份新工作去不去”），静心默念 3 秒点起卦——立刻给出 <strong>大白话结论 + 鲜明生活例子 + 道家稳心法</strong>；上方填完生辰后自动升级为「八字 × 易经」命卦合参。
+      </p>
+
+      <form id="ichingForm" class="iching-form" autocomplete="off">
+        <div class="iching-input-main">
+          <input id="inputHexQuestion" type="text" placeholder="写下此刻纠结的一件事（选填），如：2027年我能不能顺利结婚？" />
+        </div>
+        <div class="iching-nums">
+          <input id="inputHexNum1" type="number" min="1" max="999" placeholder="心念数1(选填)" aria-label="心念数字1" />
+          <input id="inputHexNum2" type="number" min="1" max="999" placeholder="心念数2(选填)" aria-label="心念数字2" />
+        </div>
+        <div class="iching-btns">
+          <button type="submit" class="btn btn-sun" id="btnCastHex">☯ 静心感应起一卦</button>
+          <button type="button" class="btn btn-soft hidden" id="btnClearHex">清空卦象</button>
+        </div>
+      </form>
+
+      <div id="ichingResultBox" class="iching-result hidden" aria-live="polite"></div>
+    </section>
+
     <!-- 个人盘沉浸式空状态启程引导卡（未填写生辰时展示） -->
     <section id="singleEmptyState" class="card empty-state-card">
       <div class="empty-mascot breathing-mascot" aria-hidden="true">
@@ -286,20 +305,19 @@
       <!-- 沉浸式快捷章节导航胶囊 -->
       <div id="sectionQuickNav" class="section-quick-nav" aria-label="命盘章节快捷定位">
         <button type="button" class="sec-nav-pill" data-jump-sec="secDaoFront">🌿 道家心法</button>
-        <button type="button" class="sec-nav-pill" data-jump-sec="secIChing">☯ 易经起卦</button>
-        <button type="button" class="sec-nav-pill active" data-jump-sec="secChart">四柱 / 专业细盘</button>
-        <button type="button" class="sec-nav-pill" data-jump-sec="secTopicRadar">年度专项信号</button>
-        <button type="button" class="sec-nav-pill" data-jump-sec="secAlmanac">📅 养气日历 / 择吉</button>
-        <button type="button" class="sec-nav-pill" data-jump-sec="secDayun">十年大运</button>
-        <button type="button" class="sec-nav-pill" data-jump-sec="secFortune">12 流月</button>
-        <button type="button" class="sec-nav-pill is-highlight" data-jump-sec="aiWorkbench">✨ 带着问题去深问 →</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secIChing">☯ 易经 64 卦</button>
+        <button type="button" class="sec-nav-pill active" data-jump-sec="secChart">☀ 八字命盘</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secAlmanac">📅 养气日历</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secZiwei">✦ 紫微斗数</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="aiWorkbench">💬 AI 深问</button>
+        <button type="button" class="sec-nav-pill is-highlight" id="btnQuickShareResult">📤 分享我的结果</button>
       </div>
 
-      <!-- 1. 四柱命盘卡（支持极简星图 / 问真风专业细盘切换与岁运并排联动） -->
+      <!-- 第 4 站：八字命盘（支持极简星图 / 问真风专业细盘切换与岁运并排联动） -->
       <section class="card chart-card reveal-section" id="secChart">
         <div class="card-head">
           <div>
-            <span class="pill pill-coral">四柱命盘 · 东方星图</span>
+            <span class="pill pill-coral">Step 4 · 八字命盘 · 东方星图</span>
             <h2 class="card-title" id="chartHeadline">命盘核心结构</h2>
           </div>
           <div class="chart-head-right">
@@ -486,6 +504,31 @@
           <p>按精确节气划分公历区间，点击「记录复盘」可写下本月真实体验并保存在本地浏览器</p>
         </div>
         <div class="months-grid" id="monthsGrid"></div>
+      </section>
+
+      <!-- 第 5 站：紫微斗数 12 宫排盘与白话解读 -->
+      <section class="card ziwei-card reveal-section" id="secZiwei">
+        <div class="card-head">
+          <div>
+            <span class="pill pill-sky">Step 5 · 紫微斗数 · 十二宫星曜星盘</span>
+            <h2 class="card-title" id="ziweiHeadline">紫微斗数 12 宫命盘（点任意宫位高亮三方四正）</h2>
+          </div>
+          <div class="meta-badges" id="ziweiMetaBadges"></div>
+        </div>
+
+        <!-- 经典 4x4 回字形紫微十二宫盘面 -->
+        <div class="ziwei-board-scroll">
+          <div id="ziweiBoard" class="ziwei-board"></div>
+        </div>
+
+        <!-- 当前点选宫位的三方四正白话解读条 -->
+        <div id="ziweiSelectedDetail" class="ziwei-selected-detail"></div>
+
+        <!-- 生年四化落宫一览 -->
+        <div id="ziweiSihuaStrip" class="ziwei-sihua-strip"></div>
+
+        <!-- 命宫 / 夫妻宫 / 官禄宫 / 财帛宫 4 张大白话举例解读卡 -->
+        <div id="ziweiCardsGrid" class="insights-grid"></div>
       </section>
     </div>
     </div><!-- /#singleView -->
@@ -813,6 +856,58 @@
     </div>
   </footer>
 
+  <!-- 分享我的专属结果三合一弹窗（直达链接 / 微信文字战报 / 高清海报） -->
+  <div id="shareResultModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shareResultTitle">
+    <div class="modal-backdrop" data-close-share="true"></div>
+    <div class="modal-dialog modal-dialog-wide">
+      <div class="modal-head">
+        <h3 id="shareResultTitle">📤 把我的星图结果分享给朋友</h3>
+        <button class="modal-close" type="button" data-close-share="true" aria-label="关闭">×</button>
+      </div>
+      <div class="share-result-body">
+        <div class="share-options-row">
+          <div class="field" style="flex:1;min-width:160px;">
+            <label for="inputShareNick">对外显示的昵称（保护真实姓名）</label>
+            <input id="inputShareNick" type="text" placeholder="如：小太阳 / 匿名好友" />
+          </div>
+          <label class="tst-check share-hex-check" id="shareHexToggleWrap">
+            <input id="chkShareIncludeHex" type="checkbox" checked />
+            <span>同时分享我刚起的易经卦象</span>
+          </label>
+        </div>
+
+        <div class="share-block">
+          <div class="share-block-head">
+            <strong>① 专属结果直达链接（朋友点开直接看到你的完整结果）</strong>
+            <button type="button" class="btn btn-sun btn-sm" id="btnCopyResultUrl">一键复制结果链接</button>
+          </div>
+          <input id="outputShareUrl" class="share-url-input" type="text" readonly />
+          <p class="share-block-tip">安全说明：链接通过浏览器本地地址段还原，不经过第三方数据库；朋友点开即可查看你的道家心法、易经卦象、八字与紫微，并可一键测自己的星图。</p>
+        </div>
+
+        <div class="share-block">
+          <div class="share-block-head">
+            <strong>② 微信纯文字战报（发群 / 私聊不用点链接也能看懂）</strong>
+            <button type="button" class="btn btn-sun-outline btn-sm" id="btnCopyResultText">复制文字战报</button>
+          </div>
+          <textarea id="outputShareText" class="share-text-preview" rows="7" readonly></textarea>
+        </div>
+
+        <div class="share-block share-poster-row">
+          <div>
+            <strong>③ 高清三色色卡海报（适合发朋友圈 / 小红书 / 微信长按保存）</strong>
+            <p class="share-block-tip" style="margin-top:2px;">包含四柱八字、紫微命宫主星、易经卦象与流年高光月份</p>
+          </div>
+          <button type="button" class="btn btn-sun btn-sm" id="btnOpenPosterFromShare">生成海报预览 →</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-soft" type="button" id="btnCopyBlankInvite">只分享空白主页给朋友测</button>
+        <button class="btn btn-soft" type="button" data-close-share="true">关闭</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 分享卡片预览弹窗 -->
   <div id="shareModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
     <div class="modal-backdrop" data-close-modal="true"></div>
@@ -842,6 +937,7 @@
   <script src="./src/engine/bazi.js"></script>
   <script src="./src/engine/fortune.js"></script>
   <script src="./src/engine/iching.js"></script>
+  <script src="./src/engine/ziwei.js"></script>
   <script src="./src/engine/synastry.js"></script>
   <script src="./src/ui/app.js"></script>
 </body>

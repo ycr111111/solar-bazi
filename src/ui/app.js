@@ -9,6 +9,7 @@
   const Bazi = window.SolarBazi.Bazi;
   const Fortune = window.SolarBazi.Fortune;
   const IChing = window.SolarBazi.IChing;
+  const ZiWei = window.SolarBazi.ZiWei;
   const Synastry = window.SolarBazi.Synastry;
 
   const STORAGE_PROFILES_KEY = 'solarbazi_profiles_v1';
@@ -111,6 +112,8 @@
     almanacGoal: 'overall',    // 'overall' | 'marriage' | 'career' | 'move'
     selectedAlmanacDateKey: '',
     currentHexagram: null,     // { hex, syncTag, syncSummary, promptBlock }
+    currentZiWei: null,
+    selectedZiWeiBranch: null,
     activeTopic: 'marriage', // 'marriage' | 'career' | 'wealth' | 'general'
     realityStatus: '',       // 用户勾选的现实状态
     hasAskedOnce: false,
@@ -190,6 +193,27 @@
     daoFrontTitle: $('daoFrontTitle'),
     daoFrontMeta: $('daoFrontMeta'),
     daoFrontBody: $('daoFrontBody'),
+    ziweiHeadline: $('ziweiHeadline'),
+    ziweiMetaBadges: $('ziweiMetaBadges'),
+    ziweiBoard: $('ziweiBoard'),
+    ziweiSelectedDetail: $('ziweiSelectedDetail'),
+    ziweiSihuaStrip: $('ziweiSihuaStrip'),
+    ziweiCardsGrid: $('ziweiCardsGrid'),
+    sharedViewBanner: $('sharedViewBanner'),
+    sharedViewTitle: $('sharedViewTitle'),
+    sharedViewSub: $('sharedViewSub'),
+    btnTryMyOwn: $('btnTryMyOwn'),
+    btnQuickShareResult: $('btnQuickShareResult'),
+    shareResultModal: $('shareResultModal'),
+    inputShareNick: $('inputShareNick'),
+    chkShareIncludeHex: $('chkShareIncludeHex'),
+    shareHexToggleWrap: $('shareHexToggleWrap'),
+    outputShareUrl: $('outputShareUrl'),
+    outputShareText: $('outputShareText'),
+    btnCopyResultUrl: $('btnCopyResultUrl'),
+    btnCopyResultText: $('btnCopyResultText'),
+    btnOpenPosterFromShare: $('btnOpenPosterFromShare'),
+    btnCopyBlankInvite: $('btnCopyBlankInvite'),
     form: $('baziForm'),
     btnCalLunar: $('btnCalLunar'),
     btnCalSolar: $('btnCalSolar'),
@@ -529,11 +553,17 @@
     const hasChart = state.appMode === 'pair'
       ? Boolean(state.currentPair)
       : Boolean(state.currentChart && state.currentYearReport);
-    const activeStep = !hasChart ? 1 : (state.hasAskedOnce ? 3 : 2);
+    const hasHex = Boolean(state.currentHexagram && state.currentHexagram.hex);
+    let activeStep = 1;
+    if (hasChart) {
+      activeStep = state.hasAskedOnce ? 5 : 4;
+    } else if (hasHex) {
+      activeStep = 3;
+    }
     el.journeyStepper.querySelectorAll('.journey-step').forEach((btn) => {
       const s = Number(btn.dataset.step);
       btn.classList.toggle('is-active', s === activeStep);
-      btn.classList.toggle('is-done', s < activeStep);
+      btn.classList.toggle('is-done', hasChart ? s < activeStep : s < activeStep);
     });
   }
 
@@ -590,8 +620,11 @@
     state.selectedDetailDay = null;
     state.selectedAlmanacDateKey = '';
     state.currentHexagram = null;
+    state.currentZiWei = null;
+    state.selectedZiWeiBranch = null;
     if (el.ichingResultBox) el.ichingResultBox.classList.add('hidden');
     if (el.btnClearHex) el.btnClearHex.classList.add('hidden');
+    if (el.sharedViewBanner) el.sharedViewBanner.classList.add('hidden');
     updateAttachedHexUI();
     renderFrontDaoCard(null);
     updateLeapControl();
@@ -663,7 +696,110 @@
     renderDayun(chart, yearReport);
     renderFortune(chart, yearReport);
     renderAlmanacSection(chart, yearReport);
+    renderZiWeiSection(chart);
     renderAIPrompt(chart, yearReport);
+  }
+
+  // ---------------- 紫微斗数 12 宫回字盘面 + 三方四正联动 + 白话解读 ----------------
+  function renderZiWeiSection(chart) {
+    if (!el.ziweiBoard || !ZiWei || !chart) return;
+    const zw = ZiWei.calculateZiWei(chart);
+    state.currentZiWei = zw;
+    if (state.selectedZiWeiBranch === null || state.selectedZiWeiBranch === undefined) {
+      state.selectedZiWeiBranch = zw.mingIdx;
+    }
+
+    el.ziweiHeadline.textContent = `${chart.input.name} · 紫微斗数十二宫（${zw.ju.name} · 命宫${zw.mingStarsLabel}）`;
+    el.ziweiMetaBadges.innerHTML = `
+      <span class="meta-badge">五行局：<strong>${zw.ju.name}</strong></span>
+      <span class="meta-badge">命宫：<strong>${zw.mingPalace.gzText}</strong></span>
+      <span class="meta-badge">身宫：<strong>${zw.shenPalace.name}</strong></span>
+      <span class="meta-badge">大限：<strong>${zw.forward ? '顺行' : '逆行'}</strong></span>
+    `;
+
+    // 4x4 经典回字方位网格映射（branch 0子..11亥）
+    const gridPos = {
+      5: [1, 1], 6: [1, 2], 7: [1, 3], 8: [1, 4],
+      4: [2, 1],                       9: [2, 4],
+      3: [3, 1],                       10: [3, 4],
+      2: [4, 1], 1: [4, 2], 0: [4, 3], 11: [4, 4]
+    };
+
+    const selDetail = zw.getPalaceDetail(state.selectedZiWeiBranch);
+    const sanFangSet = new Set(selDetail ? selDetail.sanFang : []);
+
+    const cellsHtml = zw.palaces
+      .map((pal) => {
+        const [r, c] = gridPos[pal.branch];
+        const cls = ['zw-cell'];
+        if (pal.isMing) cls.push('is-ming');
+        if (pal.branch === state.selectedZiWeiBranch) cls.push('is-selected');
+        else if (sanFangSet.has(pal.branch)) cls.push('is-sanfang');
+
+        const majorsHtml = pal.majorStars.length
+          ? pal.majorStars
+              .map((s) => `<span class="zw-major-star">${s.name}${s.sihua ? `<span class="zw-sihua-tag">${s.sihua}</span>` : ''}</span>`)
+              .join('')
+          : '<span class="zw-aux-row" style="opacity:.65;">空宫(借对宫)</span>';
+
+        const auxHtml = pal.auxStars.length
+          ? `<div class="zw-aux-row">${pal.auxStars.map((s) => `<span>${s.name}${s.sihua ? `(${s.sihua})` : ''}</span>`).join('')}</div>`
+          : '';
+
+        return `
+          <button type="button" class="${cls.join(' ')}" style="grid-row:${r};grid-column:${c};" data-zw-branch="${pal.branch}">
+            <div class="zw-stars-top">
+              <div class="zw-major-row">${majorsHtml}</div>
+              ${auxHtml}
+            </div>
+            <div class="zw-cell-foot">
+              <div>
+                <span class="zw-palace-name">${pal.name}</span>
+                ${pal.isShen ? '<span class="zw-shen-tag">身宫</span>' : ''}
+              </div>
+              <div class="zw-gz-dx">
+                <div>${pal.gzText}</div>
+                <div>${pal.daxianRange}</div>
+              </div>
+            </div>
+          </button>`;
+      })
+      .join('');
+
+    const hubHtml = `
+      <div class="zw-center-hub">
+        <h4>${zw.ju.name} · ${zw.mingArchetype}</h4>
+        <p>${chart.input.name}（${chart.genderLabel}）<br/>${chart.lunarText}<br/>真太阳时：${chart.tstInfo.tstTimeOnly}</p>
+        <div class="zw-center-pills">
+          <span>命主主星：${zw.mingStarsLabel}</span>
+          <span>夫妻宫：${zw.loveStarsLabel}</span>
+        </div>
+        <p style="font-size:11.5px;color:var(--ink-muted);">点击任意宫位，高亮其「三方四正」并查看白话解读</p>
+      </div>
+    `;
+
+    el.ziweiBoard.innerHTML = cellsHtml + hubHtml;
+
+    if (selDetail) {
+      const sfNames = selDetail.sanFang.slice(1).map((b) => zw.palaces[b].name).join('、');
+      el.ziweiSelectedDetail.innerHTML = `
+        <strong>✦ 当前选中【${selDetail.palace.name}（${selDetail.palace.gzText} · 大限 ${selDetail.palace.daxianRange}）】— ${selDetail.starsLabel}（${selDetail.archetype}）</strong><br/>
+        ${selDetail.plain} <strong>鲜明例子：</strong>${selDetail.example}<br/>
+        <span style="font-size:12px;color:var(--ink-muted);">已为你高亮该宫的「三方四正」联动宫位：${sfNames}（浅蓝底色）。</span>
+      `;
+    }
+
+    el.ziweiSihuaStrip.innerHTML = zw.sihuaLocations
+      .map((s) => `<div class="sihua-pill-card"><strong>${s.star}${s.type} → ${s.palaceName}</strong><span>${s.meaning}</span></div>`)
+      .join('');
+
+    el.ziweiCardsGrid.innerHTML = zw.cards
+      .map((card) => `
+        <div class="insight-tile">
+          <h4><span>✦</span>${card.title} <small style="margin-left:auto;font-weight:700;color:var(--ink-muted);">${card.tag}</small></h4>
+          <p>${card.body.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>
+        </div>`)
+      .join('');
   }
 
   // ---------------- 首屏前置：今日道家心法 · 顺时养气（未排盘显示公共节气心法，排盘后自动升级为个人专属） ----------------
@@ -1801,10 +1937,11 @@
   function refreshPromptPreview(q) {
     const topicCtx = getActiveTopicContext();
     const hexInfo = state.currentHexagram;
+    const zwInfo = state.currentZiWei;
     if (state.aiContext === 'pair' && state.currentPair) {
       el.aiPromptPreview.textContent = Synastry.buildPairSystemPrompt(state.currentPair, topicCtx, hexInfo) + (q ? `\n\n【用户提问】\n${q}` : '');
     } else if (state.currentChart && state.currentYearReport) {
-      el.aiPromptPreview.textContent = Fortune.buildAIPrompt(state.currentChart, state.currentYearReport, q, topicCtx, hexInfo);
+      el.aiPromptPreview.textContent = Fortune.buildAIPrompt(state.currentChart, state.currentYearReport, q, topicCtx, hexInfo, zwInfo);
     }
   }
 
@@ -1957,7 +2094,7 @@
       if (useExternalLLM) {
         const systemPrompt = isPairCtx
           ? Synastry.buildPairSystemPrompt(state.currentPair, topicCtx, hexInfo)
-          : Fortune.buildSystemPrompt(state.currentChart, state.currentYearReport, topicCtx, hexInfo);
+          : Fortune.buildSystemPrompt(state.currentChart, state.currentYearReport, topicCtx, hexInfo, state.currentZiWei);
         // 携带最近 8 条真实多轮对话（跳过索引0欢迎语）
         const recentMsgs = state.chatHistory
           .slice(1, thinkingIdx)
@@ -2605,13 +2742,21 @@
     ctx.textAlign = 'left';
 
     const bestStr = report.bestMonths.map((m) => `${m.lunarName}(${m.solarRange})`).join(' · ');
+    const zwLine = state.currentZiWei ? `紫微${state.currentZiWei.ju.name} · 命宫${state.currentZiWei.mingStarsLabel}` : '';
+    const hexLine = state.currentHexagram && state.currentHexagram.hex ? `易经【${state.currentHexagram.hex.ben.name}→${state.currentHexagram.hex.bian.name}】` : '';
     ctx.fillStyle = '#1668B2';
-    ctx.font = '700 18px "PingFang SC", sans-serif';
-    ctx.fillText(`喜用：${chart.analysis.favorable.join(' / ')}  ｜  高光月：${bestStr}`, 70, 948);
+    ctx.font = '700 17px "PingFang SC", sans-serif';
+    ctx.fillText(`喜用：${chart.analysis.favorable.join('/')}  ｜  高光月：${bestStr}`, 70, 938);
+
+    if (zwLine || hexLine) {
+      ctx.fillStyle = '#232A34';
+      ctx.font = '600 15.5px "PingFang SC", sans-serif';
+      ctx.fillText([zwLine, hexLine].filter(Boolean).join('  ｜  '), 70, 968);
+    }
 
     ctx.fillStyle = '#545C68';
-    ctx.font = '600 17px "Helvetica Neue", "PingFang SC", sans-serif';
-    ctx.fillText('SolarBazi · 向阳历', 70, 990);
+    ctx.font = '600 16px "Helvetica Neue", "PingFang SC", sans-serif';
+    ctx.fillText('SolarBazi · 向阳历（道家 · 易经 · 八字 · 紫微）', 70, 998);
   }
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -2662,10 +2807,10 @@
         showToast(errMsg);
         return;
       }
-      playRitualReveal(`按 ${previewInput.cityName} 校准真太阳时 · 推演 ${el.inputTargetYear.value || 2027} 年红鸾/驿马与 12 流月…`, () => {
+      playRitualReveal(`按 ${previewInput.cityName} 校准真太阳时 · 同步推演道家心法、八字与紫微斗数…`, () => {
         if (runCalculation(false)) {
-          showToast('星图已展开 ☀ 下方可直接深问具体问题');
-          const target = document.getElementById('sectionQuickNav') || el.resultRoot;
+          showToast('全部星图已展开 ☀ 可按顺序浏览道家心法、易经、八字与紫微');
+          const target = document.getElementById('secDaoFront') || el.resultRoot;
           if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });
@@ -2673,32 +2818,48 @@
     el.btnResetSingle.addEventListener('click', resetSingleForm);
     el.btnResetPairB.addEventListener('click', resetPairFormB);
 
-    // 三步引导进度条点击平滑定位
+    // 五步引导进度条点击平滑定位（1填信息 -> 2当日道家心法 -> 3易经64卦 -> 4八字命盘 -> 5紫微斗数）
     if (el.journeyStepper) {
       el.journeyStepper.addEventListener('click', (e) => {
         const btn = e.target.closest('.journey-step[data-step]');
         if (!btn) return;
         const step = Number(btn.dataset.step);
         if (step === 1) {
-          const topDao = document.getElementById('secDaoFront');
-          if (topDao) topDao.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const inp = document.getElementById('secInput');
+          if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } else if (step === 2) {
-          const targetEl = state.currentChart
-            ? (document.getElementById('secChart') || el.resultRoot)
-            : (document.getElementById('secInput') || el.form);
-          if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          if (!state.currentChart) el.inputYear.focus();
+          const dao = document.getElementById('secDaoFront');
+          if (dao) dao.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } else if (step === 3) {
+          const ic = document.getElementById('secIChing');
+          if (ic) ic.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (step === 4) {
           if (!state.currentChart) {
-            showToast('填好下方生辰展开星图后，即可解锁命卦合参与 AI 深问 ☀');
-            const inp = document.getElementById('secInput');
-            if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast('请先在第 1 步填入生辰信息，即可展开完整八字命盘 ☀');
             el.inputYear.focus();
             return;
           }
-          el.aiWorkbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          el.inputAiQuestion.focus();
+          const ch = document.getElementById('secChart');
+          if (ch) ch.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (step === 5) {
+          if (!state.currentChart) {
+            showToast('请先在第 1 步填入生辰信息，即可展开紫微斗数十二宫 ✦');
+            el.inputYear.focus();
+            return;
+          }
+          const zw = document.getElementById('secZiwei');
+          if (zw) zw.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
+      });
+    }
+
+    // 紫微斗数十二宫点选联动高亮三方四正
+    if (el.ziweiBoard) {
+      el.ziweiBoard.addEventListener('click', (e) => {
+        const cell = e.target.closest('[data-zw-branch]');
+        if (!cell || !state.currentChart) return;
+        state.selectedZiWeiBranch = Number(cell.dataset.zwBranch);
+        renderZiWeiSection(state.currentChart);
       });
     }
 
@@ -3349,22 +3510,189 @@
       } catch (e) {}
     });
 
-    // 复制分享链接给微信好友
-    el.btnShareLink.addEventListener('click', () => {
-      const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
-      if (!isHttp) {
-        showToast('本地文件模式请按《发给朋友测试指南》部署成网址或直接发送单文件 HTML');
+    // ---------------- 分享我的专属结果（专属结果链接 + 微信文字战报 + 高清海报） ----------------
+    function utf8ToBase64Url(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function base64UrlToUtf8(b64u) {
+      let b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function buildSharePayload(customNick, includeHex) {
+      const nick = (customNick || '').trim() || (state.currentChart ? state.currentChart.input.name : '好友');
+      const aIn = state.currentChart ? state.currentChart.input : null;
+      const obj = {
+        v: 1,
+        m: state.appMode === 'pair' && state.currentPair ? 'pair' : 'single',
+        ty: state.targetYear || 2027
+      };
+      if (aIn) {
+        obj.a = {
+          n: nick,
+          c: aIn.calendarType,
+          y: aIn.year,
+          mo: aIn.month,
+          d: aIn.day,
+          lp: aIn.isLeap ? 1 : 0,
+          h: aIn.hour,
+          mi: aIn.minute,
+          g: aIn.gender,
+          ct: aIn.cityName,
+          ln: Number(aIn.longitude.toFixed(2)),
+          tz: aIn.tzMeridian || 120,
+          tst: aIn.useTrueSolarTime !== false ? 1 : 0,
+          ov: state.overrideHourBranch
+        };
+      }
+      if (obj.m === 'pair' && state.currentPair) {
+        const bIn = state.currentPair.chartB.input;
+        obj.sc = state.pairScene;
+        obj.py = state.currentPair.year;
+        obj.b = {
+          n: bIn.name,
+          c: bIn.calendarType,
+          y: bIn.year,
+          mo: bIn.month,
+          d: bIn.day,
+          lp: bIn.isLeap ? 1 : 0,
+          h: bIn.hour,
+          mi: bIn.minute,
+          g: bIn.gender,
+          ct: bIn.cityName,
+          ln: Number(bIn.longitude.toFixed(2)),
+          tz: bIn.tzMeridian || 120,
+          tst: bIn.useTrueSolarTime !== false ? 1 : 0
+        };
+      }
+      if (includeHex && state.currentHexagram && state.currentHexagram.hex) {
+        const hx = state.currentHexagram.hex;
+        obj.hx = {
+          u: hx.ben.upper.id,
+          l: hx.ben.lower.id,
+          mv: hx.movingLine,
+          q: (hx.question || '').slice(0, 60)
+        };
+      }
+      return obj;
+    }
+
+    function refreshShareModalOutputs() {
+      const nick = (el.inputShareNick && el.inputShareNick.value.trim()) || (state.currentChart ? state.currentChart.input.name : '我');
+      const includeHex = el.chkShareIncludeHex ? el.chkShareIncludeHex.checked : false;
+      const baseHref = `${window.location.origin}${window.location.pathname}`;
+      const payload = buildSharePayload(nick, includeHex);
+      const token = utf8ToBase64Url(JSON.stringify(payload));
+      const shareUrl = `${baseHref}#share=${token}`;
+      if (el.outputShareUrl) el.outputShareUrl.value = shareUrl;
+
+      const lines = [];
+      if (payload.m === 'pair' && state.currentPair) {
+        const p = state.currentPair;
+        lines.push(`💞 【${nick} ⇄ ${p.chartB.input.name}】的向阳双人合盘（${p.scene.name}）`);
+        lines.push(`✨ 综合契合：${p.totalScore} 分 · ${p.levelTitle}`);
+        lines.push(`☀ 五行互补：${p.complement.tag}`);
+        lines.push(`🗓 ${p.year}年共振高光月：${p.timing.bestShared.map((m) => `${m.lunarName}(${m.solarRange})`).join('、')}`);
+      } else if (state.currentChart && state.currentYearReport) {
+        const ch = state.currentChart;
+        const rep = state.currentYearReport;
+        const zw = state.currentZiWei;
+        const today = Fortune.analyzeDay(ch, new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate());
+        lines.push(`☀ 【${nick}】的向阳历专属星图分享`);
+        lines.push(`🌿 今日道家养气签：${today.stage}（${today.score}分）— ${today.daoQuote}`);
+        if (includeHex && state.currentHexagram && state.currentHexagram.hex) {
+          const h = state.currentHexagram.hex;
+          lines.push(`☯ 易经起卦：【${h.ben.name}】→ 变【${h.bian.name}】（${state.currentHexagram.syncTag}）`);
+        }
+        lines.push(`📜 八字四柱：${ch.fourPillarsText}（${ch.analysis.patternName} · 喜用【${ch.analysis.favorable.join('、')}】）`);
+        if (zw) {
+          lines.push(`✦ 紫微斗数：${zw.ju.name} · 命宫【${zw.mingStarsLabel}】· 夫妻宫【${zw.loveStarsLabel}】`);
+        }
+        lines.push(`🗓 ${rep.year}年高光顺风月：${rep.bestMonths.map((m) => `${m.lunarName}(${m.solarRange})`).join('、')}`);
+      } else if (includeHex && state.currentHexagram && state.currentHexagram.hex) {
+        const h = state.currentHexagram.hex;
+        lines.push(`☯ 【${nick}】的向阳历易经起卦分享`);
+        lines.push(`卦象：【${h.ben.name}】→ 变【${h.bian.name}】（${h.tiYong.verdict}）`);
+        lines.push(`大白话：${h.ben.plainMeaning}`);
+      }
+      lines.push(`👇 点开直接看我的完整星图，也能免费测测你的：`);
+      lines.push(shareUrl);
+      if (el.outputShareText) el.outputShareText.value = lines.join('\n');
+    }
+
+    function openShareResultModal() {
+      const hasAnyResult = Boolean(state.currentChart || (state.currentHexagram && state.currentHexagram.hex));
+      if (!hasAnyResult) {
+        const blankUrl = `${window.location.origin}${window.location.pathname}`;
+        copyText(`☀ 推荐你测测「向阳历」（道家心法 · 易经64卦 · 八字 · 紫微斗数一站式体验）：${blankUrl}`);
+        showToast('你还没生成个人结果，已先帮你复制空白首页分享链接 ☀');
         return;
       }
-      const shareUrl = state.appMode === 'pair'
-        ? `${window.location.origin}${window.location.pathname}?mode=pair`
-        : `${window.location.origin}${window.location.pathname}`;
-      const inviteMsg = state.appMode === 'pair'
-        ? `💞 我在做一款「向阳历」双人合盘小工具，支持全国县级真太阳时和 2027 运势曲线，点进来测测看帮我提提意见：${shareUrl}`
-        : `☀ 我在做一款「向阳历」东方节气星图与流年运势工具（支持全国3251县级真太阳时 + AI解盘），点开测测你的 2027 运势，帮我提提建议：${shareUrl}`;
-      copyText(inviteMsg);
-      showToast('已复制邀请文案与链接，直接粘贴发微信好友 ☀');
-    });
+      if (el.inputShareNick) {
+        el.inputShareNick.value = state.currentChart ? state.currentChart.input.name : '我自己';
+      }
+      const hasHex = Boolean(state.currentHexagram && state.currentHexagram.hex);
+      if (el.shareHexToggleWrap) el.shareHexToggleWrap.classList.toggle('hidden', !hasHex);
+      if (el.chkShareIncludeHex) el.chkShareIncludeHex.checked = hasHex;
+      refreshShareModalOutputs();
+      el.shareResultModal.classList.remove('hidden');
+    }
+
+    el.btnShareLink.addEventListener('click', openShareResultModal);
+    if (el.btnQuickShareResult) el.btnQuickShareResult.addEventListener('click', openShareResultModal);
+    if (el.inputShareNick) el.inputShareNick.addEventListener('input', refreshShareModalOutputs);
+    if (el.chkShareIncludeHex) el.chkShareIncludeHex.addEventListener('change', refreshShareModalOutputs);
+    if (el.btnCopyResultUrl) {
+      el.btnCopyResultUrl.addEventListener('click', () => {
+        copyText(el.outputShareUrl.value);
+        showToast('专属结果直达链接已复制，发微信给朋友就能直接看到你的星图 📤');
+      });
+    }
+    if (el.btnCopyResultText) {
+      el.btnCopyResultText.addEventListener('click', () => {
+        copyText(el.outputShareText.value);
+        showToast('微信文字战报已复制，直接粘贴发送即可 ✨');
+      });
+    }
+    if (el.btnCopyBlankInvite) {
+      el.btnCopyBlankInvite.addEventListener('click', () => {
+        const blankUrl = `${window.location.origin}${window.location.pathname}`;
+        copyText(`☀ 推荐你测测「向阳历」（道家心法 · 易经64卦 · 八字 · 紫微斗数）：${blankUrl}`);
+        showToast('已复制空白主页邀请链接');
+      });
+    }
+    if (el.btnOpenPosterFromShare) {
+      el.btnOpenPosterFromShare.addEventListener('click', () => {
+        el.shareResultModal.classList.add('hidden');
+        el.btnExportCard.click();
+      });
+    }
+    if (el.shareResultModal) {
+      el.shareResultModal.addEventListener('click', (e) => {
+        if (e.target.dataset.closeShare === 'true') {
+          el.shareResultModal.classList.add('hidden');
+        }
+      });
+    }
+    if (el.btnTryMyOwn) {
+      el.btnTryMyOwn.addEventListener('click', () => {
+        try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+        resetSingleForm();
+        switchAppMode('single');
+        const inp = document.getElementById('secInput');
+        if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.inputYear.focus();
+        showToast('已切换为全新空白页，填上你的生辰测测吧 ☀');
+      });
+    }
 
     function openShareModalWithCanvas() {
       if (el.sharePreviewImg) {
@@ -3441,7 +3769,93 @@
     }, { passive: true });
   }
 
-  // ---------------- 初始化（默认干净空状态，等待用户填写） ----------------
+  // 从 #share=... 自动还原好友分享的完整结果（个人星图 / 易经卦象 / 紫微斗数 / 双人合盘）
+  function restoreFromShareHash() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#share=')) return false;
+    try {
+      const raw = hash.slice(7);
+      let b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      if (!data || data.v !== 1) return false;
+
+      if (data.a) {
+        const a = data.a;
+        state.calendarType = a.c || 'lunar';
+        el.btnCalLunar.classList.toggle('active', state.calendarType === 'lunar');
+        el.btnCalSolar.classList.toggle('active', state.calendarType === 'solar');
+        el.inputName.value = a.n || '好友';
+        el.inputYear.value = a.y || '';
+        el.inputMonth.value = a.mo || '';
+        el.inputDay.value = a.d || '';
+        updateLeapControl();
+        el.inputLeap.checked = Boolean(a.lp);
+        el.inputHour.value = a.h !== undefined ? a.h : 12;
+        el.inputMinute.value = a.mi !== undefined ? a.mi : 0;
+        setSelectedGender(a.g || 'female');
+        el.inputCity.value = a.ct || '';
+        el.inputLon.value = a.ln !== undefined ? a.ln : '';
+        state.tzMeridian = a.tz || 120;
+        el.inputUseTST.checked = a.tst !== 0;
+        if (data.ty) el.inputTargetYear.value = data.ty;
+        state.overrideHourBranch = (a.ov !== undefined && a.ov !== null) ? Number(a.ov) : null;
+        runCalculation(state.overrideHourBranch !== null);
+      }
+
+      if (data.hx && IChing && IChing.restoreHexagram && data.hx.u && data.hx.l && data.hx.mv) {
+        const restoredHex = IChing.restoreHexagram(data.hx.u, data.hx.l, data.hx.mv, data.hx.q || '');
+        const combined = IChing.combineWithBazi(state.currentChart, state.currentYearReport, restoredHex);
+        state.currentHexagram = Object.assign({ hex: restoredHex }, combined);
+        renderIChingResult();
+        if (state.currentChart) refreshPromptPreview('');
+      }
+
+      if (data.m === 'pair' && data.b && state.currentChart) {
+        const b = data.b;
+        state.pairScene = data.sc || 'love';
+        el.pairSceneSwitch.querySelectorAll('.switch-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.scene === state.pairScene);
+        });
+        state.calendarTypeB = b.c || 'lunar';
+        el.btnBCalLunar.classList.toggle('active', state.calendarTypeB === 'lunar');
+        el.btnBCalSolar.classList.toggle('active', state.calendarTypeB === 'solar');
+        el.inputBName.value = b.n || '对方';
+        el.inputBYear.value = b.y || '';
+        el.inputBMonth.value = b.mo || '';
+        el.inputBDay.value = b.d || '';
+        updateLeapControlB();
+        el.inputBLeap.checked = Boolean(b.lp);
+        el.inputBHour.value = b.h !== undefined ? b.h : 12;
+        el.inputBMinute.value = b.mi !== undefined ? b.mi : 0;
+        setSelectedGenderB(b.g || 'male');
+        el.inputBCity.value = b.ct || '';
+        el.inputBLon.value = b.ln !== undefined ? b.ln : '';
+        state.tzMeridianB = b.tz || 120;
+        el.inputBUseTST.checked = b.tst !== 0;
+        if (data.py) el.inputPairYear.value = data.py;
+        switchAppMode('pair');
+        runPairCalculation(true);
+      }
+
+      if (el.sharedViewBanner) {
+        const who = (data.a && data.a.n) || '好友';
+        el.sharedViewTitle.textContent = data.m === 'pair'
+          ? `💞 正在查看【${who}】分享的双人向阳合盘结果`
+          : `☀ 正在查看【${who}】分享的专属向阳星图结果`;
+        el.sharedViewSub.textContent = '已自动还原当日道家心法、易经卦象、八字命盘与紫微斗数，看完可一键测测你自己的星图';
+        el.sharedViewBanner.classList.remove('hidden');
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // ---------------- 初始化（默认干净空状态；若携带 #share=... 自动还原好友分享结果） ----------------
   function init() {
     updateLeapControl();
     updateLeapControlB();
@@ -3452,17 +3866,14 @@
     renderFrontDaoCard(null);
     renderPersonASummary(null);
     updateVisibilityStates();
-    // 支持 ?mode=pair 直达合盘页 & 内测欢迎条关闭
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('mode') === 'pair') {
-        switchAppMode('pair');
-      }
-    } catch (e) {}
-    const noticeEl = document.getElementById('welcomeNotice');
-    const closeNoticeBtn = document.getElementById('btnCloseNotice');
-    if (noticeEl && closeNoticeBtn) {
-      closeNoticeBtn.addEventListener('click', () => noticeEl.classList.add('hidden'));
+    const restored = restoreFromShareHash();
+    if (!restored) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('mode') === 'pair') {
+          switchAppMode('pair');
+        }
+      } catch (e) {}
     }
     detectHostedAi();
   }

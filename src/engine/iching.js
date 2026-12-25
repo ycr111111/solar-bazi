@@ -312,10 +312,47 @@
     };
   }
 
+  function restoreHexagram(upperId, lowerId, movingLine, question) {
+    const u = Math.max(1, Math.min(8, Number(upperId) || 1));
+    const l = Math.max(1, Math.min(8, Number(lowerId) || 1));
+    const mv = Math.max(1, Math.min(6, Number(movingLine) || 1));
+    const ben = getHexMeta(u, l);
+    const huLower = findTrigramByLines([ben.lines[1], ben.lines[2], ben.lines[3]]);
+    const huUpper = findTrigramByLines([ben.lines[2], ben.lines[3], ben.lines[4]]);
+    const hu = getHexMeta(huUpper.id, huLower.id);
+    const changedLines = [...ben.lines];
+    changedLines[mv - 1] = changedLines[mv - 1] === 1 ? 0 : 1;
+    const bianLower = findTrigramByLines(changedLines.slice(0, 3));
+    const bianUpper = findTrigramByLines(changedLines.slice(3, 6));
+    const bian = getHexMeta(bianUpper.id, bianLower.id);
+    const isUpperMoving = mv >= 4;
+    const tiTrigram = isUpperMoving ? ben.lower : ben.upper;
+    const yongTrigram = isUpperMoving ? ben.upper : ben.lower;
+    const tiYong = evalTiYong(tiTrigram.element, yongTrigram.element);
+    const bianYong = isUpperMoving ? bian.upper : bian.lower;
+    const endRelation = evalTiYong(tiTrigram.element, bianYong.element);
+    const lineNames = ['初爻（起步阶段）', '二爻（渐露头角）', '三爻（磨合转折）', '四爻（关键跃迁）', '五爻（核心拍板）', '上爻（尾声定局）'];
+    return {
+      castTime: '',
+      methodLabel: '来自好友分享的易经卦象',
+      question: (question || '').trim(),
+      movingLine: mv,
+      movingLineName: lineNames[mv - 1],
+      ben,
+      hu,
+      bian,
+      tiTrigram,
+      yongTrigram,
+      tiYong,
+      endRelation
+    };
+  }
+
   return {
     TRIGRAMS,
     HEX_DB,
     castHexagram,
+    restoreHexagram,
     combineWithBazi
   };
 });

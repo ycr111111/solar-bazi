@@ -641,7 +641,7 @@
   }
 
   // ---------------- 一键生成结构化 AI 深度解盘 Prompt ----------------
-  function buildAIPrompt(chart, yearReport, userQuestion, topicContext, hexagramInfo) {
+  function buildAIPrompt(chart, yearReport, userQuestion, topicContext, hexagramInfo, ziweiInfo) {
     const p = chart.pillars;
     const ts = yearReport.topicSignals || computeTopicSignals(chart, yearReport);
     const relText = chart.relations.map((r) => `${r.title}(${r.detail})`).join('；') || '原局刑冲合害较少';
@@ -651,9 +651,10 @@
       ? `- 咨询场景：${topicContext.topicLabel || '综合咨询'}${topicContext.realityStatus ? ` ｜ 当前现实状态：${topicContext.realityStatus}` : ''}`
       : '';
     const hexBlock = hexagramInfo && hexagramInfo.promptBlock ? `\n${hexagramInfo.promptBlock}\n` : '';
+    const zwBlock = ziweiInfo && ziweiInfo.summaryLine ? `\n【紫微斗数 12 宫核心摘要（已核验）】\n- ${ziweiInfo.summaryLine}\n` : '';
 
     return [
-      `请你作为一位精通传统子平八字、易经六十四卦与道家处世心法的现代决策顾问，基于以下【已经由高精度天文历法引擎核验无误】的数据进行深度解读（请勿重新推算干支、神煞或卦象，直接以本数据为准；并用**人人一看就懂的大白话 + 鲜明具体的生活例子**来拆解）：`,
+      `请你作为一位精通传统子平八字、紫微斗数、易经六十四卦与道家处世心法的现代决策顾问，基于以下【已经由高精度天文历法引擎核验无误】的数据进行深度解读（请勿重新推算干支、神煞、紫微星曜或卦象，直接以本数据为准；并用**人人一看就懂的大白话 + 鲜明具体的生活例子**来拆解）：`,
       ``,
       `【基本信息】`,
       `- 性别：${chart.genderLabel}`,
@@ -680,6 +681,7 @@
       `- ${yearReport.year}年婚喜高光月：${ts.marriage.bestMonths.map((m) => `${m.lunarName}${m.text}[${m.solarRange},${m.reasons.join('/')}]`).join('、')} ｜ 防吵避坑月：${ts.marriage.cautionMonths.map((m) => `${m.lunarName}${m.text}[${m.solarRange},${m.reasons.join('/')}]`).join('、')}`,
       `- 事业驿马与变动：${ts.career.signals.join('；')}${ts.career.yiMaMonths.length ? ` ｜ 驿马月：${ts.career.yiMaMonths.join('、')}` : ''}`,
       `- 财运与贵人：${ts.wealth.signals.join('；')}${ts.noble.guiRenMonths.length ? ` ｜ 贵人月：${ts.noble.guiRenMonths.join('、')}` : ''}`,
+      zwBlock,
       hexBlock,
       `【重点关注年份：${yearReport.year} ${yearReport.ganZhi}年】`,
       `- 当年大运：${yearReport.activeDayun ? yearReport.activeDayun.text : '童限'}${yearReport.isSwitchYear ? `（★本年为换运年：${yearReport.switchInfo.desc}）` : ''}`,
@@ -687,7 +689,7 @@
       `- 12流月概览：${monthBrief}`,
       ``,
       `【我想重点咨询的问题】`,
-      userQuestion && userQuestion.trim() ? userQuestion.trim() : `请结合我的全盘与 ${yearReport.year} 年走势，用一看就懂的大白话和鲜明生活例子，拆解我在事业转型、财务规划、亲密关系和情绪保养上的核心抓手与道家稳心建议。`
+      userQuestion && userQuestion.trim() ? userQuestion.trim() : `请结合我的八字、紫微斗数与 ${yearReport.year} 年走势，用一看就懂的大白话和鲜明生活例子，拆解我在事业转型、财务规划、亲密关系和情绪保养上的核心抓手与道家稳心建议。`
     ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === '')).join('\n');
   }
 
@@ -888,8 +890,8 @@
     return blocks.join('\n\n');
   }
 
-  // ---------------- 真实大模型专用：八字 × 易经 × 道家融合专家 System Prompt ----------------
-  function buildSystemPrompt(chart, yearReport, topicContext, hexagramInfo) {
+  // ---------------- 真实大模型专用：八字 × 紫微 × 易经 × 道家融合专家 System Prompt ----------------
+  function buildSystemPrompt(chart, yearReport, topicContext, hexagramInfo, ziweiInfo) {
     const p = chart.pillars;
     const ts = yearReport.topicSignals || computeTopicSignals(chart, yearReport);
     const relText = chart.relations.map((r) => `${r.title}(${r.detail})`).join('；') || '原局刑冲合害较少';
@@ -906,6 +908,7 @@
       ].join('\n')
       : '';
     const hexBlock = hexagramInfo && hexagramInfo.promptBlock ? `\n${hexagramInfo.promptBlock}` : '';
+    const zwBlock = ziweiInfo && ziweiInfo.summaryLine ? `\n【紫微斗数 12 宫核心特征（已精准核验，可与八字交叉印证）】\n- ${ziweiInfo.summaryLine}` : '';
 
     return [
       `你是「向阳历 · SolarBazi」的专属东方智慧与人生决策顾问——融会【传统子平八字（看底盘与大势）】、【易经六十四卦（看当下进退与变通）】与【道家思想（看心法调和、顺时养生与去焦虑化）】。`,
@@ -950,6 +953,7 @@
       `- 事业与变动专题：${ts.career.signals.join('；')}${ts.career.yiMaMonths.length ? `；驿马流月：${ts.career.yiMaMonths.join('、')}` : ''}`,
       `- 财运与置业专题：${ts.wealth.signals.join('；')}`,
       `- 贵人与考证专题：天乙贵人月【${ts.noble.guiRenMonths.join('、') || '无直落'}】；文昌月【${ts.noble.wenChangMonths.join('、') || '无直落'}】`,
+      zwBlock,
       hexBlock,
       ctxBlock,
       ``,
