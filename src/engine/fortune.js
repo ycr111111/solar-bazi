@@ -641,7 +641,7 @@
   }
 
   // ---------------- 一键生成结构化 AI 深度解盘 Prompt ----------------
-  function buildAIPrompt(chart, yearReport, userQuestion, topicContext) {
+  function buildAIPrompt(chart, yearReport, userQuestion, topicContext, hexagramInfo) {
     const p = chart.pillars;
     const ts = yearReport.topicSignals || computeTopicSignals(chart, yearReport);
     const relText = chart.relations.map((r) => `${r.title}(${r.detail})`).join('；') || '原局刑冲合害较少';
@@ -650,9 +650,10 @@
     const ctxLine = topicContext && (topicContext.topicLabel || topicContext.realityStatus)
       ? `- 咨询场景：${topicContext.topicLabel || '综合咨询'}${topicContext.realityStatus ? ` ｜ 当前现实状态：${topicContext.realityStatus}` : ''}`
       : '';
+    const hexBlock = hexagramInfo && hexagramInfo.promptBlock ? `\n${hexagramInfo.promptBlock}\n` : '';
 
     return [
-      `请你作为一位精通传统子平命理、同时擅长现代心理学与务实决策分析的顾问，基于以下【已经由高精度天文历法引擎核验无误】的命盘与专项特征数据进行深度解读（请勿重新推算干支或神煞，直接以本数据为准）：`,
+      `请你作为一位精通传统子平八字、易经六十四卦与道家处世心法的现代决策顾问，基于以下【已经由高精度天文历法引擎核验无误】的数据进行深度解读（请勿重新推算干支、神煞或卦象，直接以本数据为准；并用**人人一看就懂的大白话 + 鲜明具体的生活例子**来拆解）：`,
       ``,
       `【基本信息】`,
       `- 性别：${chart.genderLabel}`,
@@ -679,19 +680,19 @@
       `- ${yearReport.year}年婚喜高光月：${ts.marriage.bestMonths.map((m) => `${m.lunarName}${m.text}[${m.solarRange},${m.reasons.join('/')}]`).join('、')} ｜ 防吵避坑月：${ts.marriage.cautionMonths.map((m) => `${m.lunarName}${m.text}[${m.solarRange},${m.reasons.join('/')}]`).join('、')}`,
       `- 事业驿马与变动：${ts.career.signals.join('；')}${ts.career.yiMaMonths.length ? ` ｜ 驿马月：${ts.career.yiMaMonths.join('、')}` : ''}`,
       `- 财运与贵人：${ts.wealth.signals.join('；')}${ts.noble.guiRenMonths.length ? ` ｜ 贵人月：${ts.noble.guiRenMonths.join('、')}` : ''}`,
-      ``,
+      hexBlock,
       `【重点关注年份：${yearReport.year} ${yearReport.ganZhi}年】`,
       `- 当年大运：${yearReport.activeDayun ? yearReport.activeDayun.text : '童限'}${yearReport.isSwitchYear ? `（★本年为换运年：${yearReport.switchInfo.desc}）` : ''}`,
       `- 流年节奏：${yearReport.theme.headline}（综合评分 ${yearReport.eval.score}）`,
       `- 12流月概览：${monthBrief}`,
       ``,
       `【我想重点咨询的问题】`,
-      userQuestion && userQuestion.trim() ? userQuestion.trim() : `请结合我的全盘与 ${yearReport.year} 年走势，用温暖、现代、可落地的语言，拆解我在事业转型、财务规划、亲密关系和情绪保养上的核心抓手与避坑建议。`
+      userQuestion && userQuestion.trim() ? userQuestion.trim() : `请结合我的全盘与 ${yearReport.year} 年走势，用一看就懂的大白话和鲜明生活例子，拆解我在事业转型、财务规划、亲密关系和情绪保养上的核心抓手与道家稳心建议。`
     ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === '')).join('\n');
   }
 
-  // ---------------- 内置向阳顾问（零配置专项智能问答引擎） ----------------
-  function answerQuestionLocally(chart, report, question, topicContext) {
+  // ---------------- 内置向阳顾问（八字 × 易经 × 道家 · 通俗举例专项问答引擎） ----------------
+  function answerQuestionLocally(chart, report, question, topicContext, hexagramInfo) {
     const q = (question || '').trim();
     const p = chart.pillars;
     const a = chart.analysis;
@@ -702,11 +703,11 @@
     const reality = (topicContext && topicContext.realityStatus) || '';
 
     const favLifestyle = {
-      木: { color: '森林绿、薄荷青、青碧色', dir: '东方 / 东南方', action: '早睡养肝、亲近公园绿植、多做拉伸或轻有氧，借助团队与成长型学习打开局面' },
-      火: { color: '珊瑚橙、暖红、向日葵金', dir: '南方', action: '多晒上午太阳、保持热情表达与作品输出，主动社交展示才华' },
-      土: { color: '暖米色、焦糖杏、琥珀黄', dir: '本地居中 / 西南 / 东北', action: '建立稳定作息与储蓄安全垫，深耕长期复利型技能或实体资产' },
-      金: { color: '奶白色、香槟金、浅银灰', dir: '西方 / 西北方', action: '做好断舍离与目标聚焦，用规则、复盘和专业壁垒提升议价能力' },
-      水: { color: '晴空蓝、深海蓝、墨黑', dir: '北方', action: '规律喝水补水、靠近水景/游泳泡澡放松、通过阅读思考与借力贵人/大平台破局' }
+      木: { color: '森林绿、薄荷青', dir: '东方 / 东南方', action: '早睡养肝、多去公园绿植边散步拉伸，借团队与学习打开局面' },
+      火: { color: '暖米杏、向日葵金', dir: '南方', action: '多晒上午太阳、保持作品输出与主动社交表达，把才华亮出来' },
+      土: { color: '奶油米、焦糖杏', dir: '本地居中 / 西南 / 东北', action: '把作息与储蓄安全垫筑牢，深耕长期复利型专业技能' },
+      金: { color: '奶白色、浅银灰', dir: '西方 / 西北方', action: '做好断舍离与目标聚焦，用规则、复盘和专业壁垒提升议价能力' },
+      水: { color: '晴空蓝、曲奇钴蓝', dir: '北方', action: '规律喝水、睡前温水泡脚静心、通过深度阅读与借力大平台/贵人破局' }
     };
 
     const bestText = report.bestMonths
@@ -727,12 +728,17 @@
         const isMov = /搬家|买房|置业|大额/.test(q);
         const sceneScore = isMar ? dInfo.goalScores.marriage : isCar ? dInfo.goalScores.career : isMov ? dInfo.goalScores.move : dInfo.score;
         const sceneName = isMar ? '婚喜/领证适配' : isCar ? '面试/签约适配' : isMov ? '搬家/置业适配' : '综合个人日运';
+        const vividDateTip = sceneScore >= 78
+          ? `**打个比方**：这一天就像一路绿灯的早高峰，约人办事、领证签约对方更容易爽快配合。`
+          : sceneScore >= 62
+          ? `**打个比方**：就像平稳的日常通勤，按清单一步步办妥没问题，但别临时起意加戏。`
+          : `**打个比方**：这天就像刮风下雨的天气，日常上班没问题，但办领证、签大合同这类终身大事不如换个晴朗高分日。`;
         specificDateBlock = [
-          `📅 **指定日期择吉拆解：${dInfo.solarYear}年${dInfo.solarMonth}月${dInfo.solarDay}日（农历${dInfo.lunar.monthStr}${dInfo.lunar.dayStr} · ${dInfo.dayGZ.text}日 · ${dInfo.jianChu}日）**`,
-          `- **${sceneName}**：**${sceneScore} 分**（${dInfo.levelLabel}${dInfo.shenSha.length ? ` · 踩中${dInfo.shenSha.slice(0, 3).join('/')}` : ''}）。`,
-          `- **当日结论**：${dInfo.summary}`,
+          `📅 **指定日期择吉拆解：${dInfo.solarYear}年${dInfo.solarMonth}月${dInfo.solarDay}日（农历${dInfo.lunar.monthStr}${dInfo.lunar.dayStr} · ${dInfo.dayGZ.text}日 · ${dInfo.jianChu}日 · ${dInfo.stage}）**`,
+          `- **${sceneName}**：**${sceneScore} 分**（${dInfo.levelLabel}${dInfo.shenSha.length ? ` · 踩中${dInfo.shenSha.slice(0, 3).join('/')}` : ''}）。${vividDateTip}`,
           `- **专属宜**：${dInfo.suitable.join('、')} ｜ **专属忌**：${dInfo.avoid.join('、')}。`,
-          `- **推荐黄金吉时**：${dInfo.bestHours.map((h) => `**${h.branchText}时(${h.clockRange} · ${h.reason})**`).join('、')}。`
+          `- **推荐黄金吉时**：${dInfo.bestHours.map((h) => `**${h.branchText}时(${h.clockRange} · ${h.reason})**`).join('、')}。`,
+          `- **道家稳心小动作**：${dInfo.daoQuote} ${dInfo.daoPractice}`
         ].join('\n');
       } catch (e) {}
     }
@@ -748,8 +754,8 @@
         specificMonthBlock = [
           `📅 **关于你问到的 ${targetM} 月附近节奏（对应 ${matched.lunarName} · ${matched.text}，公历 ${matched.solarRange}）**`,
           `- **当月能量**：${matched.score} 分（${'☀'.repeat(matched.stars)}），关键词：${tagStr}。`,
-          `- **行动建议**：${matched.advice}`,
-          matched.warnings.length ? `- **特别留意**：${matched.warnings[0]}` : ''
+          `- **大白话建议**：${matched.advice}`,
+          matched.warnings.length ? `- **避坑提醒**：${matched.warnings[0]}` : ''
         ].filter(Boolean).join('\n');
       }
     }
@@ -763,8 +769,20 @@
 
     const blocks = [];
     blocks.push(
-      `☀ 结合你的 **${p.year.text} ${p.month.text} ${p.day.text} ${p.hour.text}**（${a.patternName} · ${a.strengthLevel}）与 **${report.year} ${report.ganZhi}年** 专项信号${reality ? `（已结合你当前的现实状态：**${reality}**）` : ''}，为你拆解如下：`
+      `☀ 结合你的 **${p.year.text} ${p.month.text} ${p.day.text} ${p.hour.text}**（${a.patternName} · ${a.strengthLevel}）与 **${report.year} ${report.ganZhi}年** 走势${reality ? `（已代入现状：**${reality}**）` : ''}，直接用大白话和例子给你讲清楚：`
     );
+
+    // 若挂载了当下所起易经卦象，优先输出「命卦合参」模块
+    if (hexagramInfo && hexagramInfo.hex) {
+      const h = hexagramInfo.hex;
+      blocks.push([
+        `☯ **当下易经起卦 × 八字合参：【${h.ben.name}】→ 变【${h.bian.name}】（${hexagramInfo.syncTag}）**`,
+        `- **一句话看懂这一卦**：你现在所问的事正处在「${h.movingLineName}」，体用呈 **${h.tiYong.relation}（${h.tiYong.verdict}）** —— ${h.ben.plainMeaning}`,
+        `- **鲜明生活例子**：${h.ben.vividExample}`,
+        `- **八字与卦象合看**：${hexagramInfo.syncSummary} 事情往后演化的趋势落在【${h.bian.name}（${h.bian.headline}）】：${h.bian.plainMeaning}`,
+        `- **🌿 道家稳心法**：${h.ben.daoQuote}`
+      ].join('\n'));
+    }
 
     if (specificDateBlock) {
       blocks.push(specificDateBlock);
@@ -783,94 +801,95 @@
         .map((m) => `**${m.lunarName}${m.text}（公历 ${m.solarRange}，${m.reasons.join(' · ')}）**`)
         .join('、');
 
+      const blockerVivid = mInfo.blockers.length
+        ? `**举个鲜明的例子**：在 ${loveWarnStr} 这两个防吵月里，平时对方忘了回消息、或者聊到房子/彩礼/家务分工多花了几千块，以前你忍忍就过去了，但那阵子你可能因为一句话态度敷衍就突然火大、甚至脱口而出“算了不结了”——其实不是不爱了，只是那两个月气场太燥，给自己定一条“气头上绝不提分手、睡一觉明天再聊”的规矩就能避开 80% 的大坑。`
+        : `**举个鲜明的例子**：就像两株一起晒太阳的植物，平时各自舒展、到了 ${loveBestStr} 这些高光月顺手把见家长、领证或共同旅行排上日程，关系自然水到渠成。`;
+
       let realityAdvice = '';
       if (/单身/.test(reality)) {
-        realityAdvice = `- **针对你「目前单身」的分流建议**：${report.year}年更适合先抓住高光月主动拓展圈子、把靠谱正缘谈稳；与其赶年份闪婚，不如看准对方人品与现实契合度，稳步推进更踏实。`;
+        realityAdvice = `- **针对你「目前单身」**：${report.year}年与其急着为了年份闪婚，不如把精力放在高光月多出门认识新圈子（比如兴趣局、朋友介绍），先谈稳一段三观合拍的关系，踏实比赶时间重要得多。`;
       } else if (/暧昧|刚接触/.test(reality)) {
-        realityAdvice = `- **针对你「暧昧/刚接触」的分流建议**：把节奏放在观察对方执行力与长期诚意上，趁高光月把关系明朗化，避开情绪高压月里胡思乱想或内耗。`;
+        realityAdvice = `- **针对你「暧昧/刚接触」**：趁高光月用具体小事试出对方诚意（比如一起计划一次短途出行，看他遇事担不担当），别在情绪低压月里一个人脑补内耗。`;
       } else if (/恋爱|谈婚论嫁/.test(reality)) {
-        realityAdvice = `- **针对你「${reality}」的分流建议**：${report.year}年具备谈婚论嫁与定型条件，建议把见家长、订婚、领证等关键节点尽量排在高光窗口月；遇筹备分歧提前留一天冷静期。强烈建议顺手切到上方「💞 双人向阳合盘」，核对对方同年是否也同步动婚宫！`;
+        realityAdvice = `- **针对你「${reality}」**：${report.year}年具备推进结婚的条件！把见家长、订婚、领证尽量排在 **${loveBestStr}**，同时顺手点上方「💞 双人向阳合盘」核对一下对方同年是不是也同步动婚。`;
       } else if (/已婚/.test(reality)) {
-        realityAdvice = `- **针对你「已婚磨合」的分流建议**：这一年婚姻宫与情绪容易被现实琐事放大，把“指责细节”换成“明确表达需求 + 约定共同小目标”，在高压月份少翻旧账，关系反而能越磨越稳。`;
+        realityAdvice = `- **针对你「已婚磨合」**：把“指责细节（你怎么老这样）”换成“提具体需求（这周末陪我吃顿饭）”，高压月少翻旧账，亲密关系会明显回暖。`;
       } else {
-        realityAdvice = `- **现实分流参考**：若你**已有稳定伴侣**，可重点卡准下方高光窗口推进见家长/订婚/领证，并顺手用「双人合盘」核对对方同年婚期；若你**目前单身**，则更偏向先遇到奔着长期去的正缘、循序渐进定型。\n- 💬 **想答得更贴近你**：点上方「现实背景」选一下你目前的感情状态，或连接 DeepSeek-R1 把你们的具体相处情况告诉我。`;
+        realityAdvice = `- **现实分流**：若**已有稳定对象**，卡准高光月推进见家长/领证，并顺手做一次「双人合盘」看双方是否同频；若**目前单身**，则偏向先遇见靠谱正缘慢慢升温，不必急着仓促定局。`;
       }
 
       blocks.push([
-        `💍 **${report.year}年婚姻与感情专项拆解（动婚指数 ${mInfo.score} / 100）**`,
-        `- **核心判断**：${mInfo.verdict}`,
-        `- **原局底色与星曜**：你的红鸾星在【${ts.stars.hongLuanText}】、天喜星在【${ts.stars.tianXiText}】、桃花在【${ts.stars.peachText}】；${mInfo.dayPalaceDesc}；${mInfo.spouseStarName}分布：${mInfo.origSpouseSummary}。`,
-        `- **当年动婚信号**：${mInfo.signals.join('；')}。`,
-        mInfo.blockers.length ? `- **需警惕的卡点**：${mInfo.blockers.join('；')}。` : '',
-        `- **精准高光窗口（脱单 / 订婚 / 领证首选）**：${loveBestStr}。`,
-        `- **重点防吵避坑月**：${loveWarnStr} —— 忌在这些时间段里赌气提分手或硬杠婚礼/现实细节。`,
-        realityAdvice
+        `💍 **${report.year}年感情与婚姻大白话拆解（动婚指数 ${mInfo.score} / 100）**`,
+        `- **一句话结论**：${mInfo.verdict}`,
+        `- **命盘底色翻译**：你的红鸾星在【${ts.stars.hongLuanText}】、天喜星在【${ts.stars.tianXiText}】、桃花在【${ts.stars.peachText}】；${mInfo.dayPalaceDesc}。当年主要触发：${mInfo.signals.join('；')}。`,
+        `- **接地气场景举例**：${blockerVivid}`,
+        `- **最顺的黄金窗口（脱单 / 订婚 / 领证首选）**：${loveBestStr}；**重点防吵月**：${loveWarnStr}。`,
+        realityAdvice,
+        `- **🌿 道家关系心法**：《道德经》讲“柔弱胜刚强”——亲密关系里赢了道理常常输了感情，遇到分歧先让步半寸、把情绪降下来，对方反而更愿意听你的。`
       ].filter(Boolean).join('\n'));
     }
 
     if (isCareer) {
       blocks.push([
-        `💼 **${report.year}年事业与转型专项拆解**`,
-        `- **原局底气**：你是「${a.strengthLevel}」的${a.patternName}，${a.isStrong ? '自身抗压和主导力强，适合主动要结果、带项目或开拓新业务。' : `最忌一个人闷头硬扛，优先借力喜用【${fav.join('、')}】对应的平台背书、专业资质与靠谱团队。`}`,
-        `- **变动与驿马信号**：${ts.career.signals.join('；')}。${ts.career.yiMaMonths.length ? `当年驿马变动月落在 **${ts.career.yiMaMonths.join('、')}**，易有出差、换岗、面试或新赛道信息。` : ''}`,
-        ts.noble.wenChangMonths.length ? `- **考证 / 学习高光**：文昌星落在【${ts.stars.wenChangText}】，当年对应 **${ts.noble.wenChangMonths.join('、')}** 极利于考证、答辩与产出代表作。` : '',
-        `- **最佳动作窗口**：跳槽、谈薪、启动新项目优先卡在 ${bestText}；在 ${warnText} 切忌因一时情绪上头裸辞或与上级硬杠。`
+        `💼 **${report.year}年事业与转型大白话拆解**`,
+        `- **你的职场打法**：你是「${a.strengthLevel}」的${a.patternName}。${a.isStrong ? '说白了，你属于自己扛大旗越扛越稳的类型，别怕主动要项目、要权限。' : `说白了，你最忌一个人闭门硬扛——**举个例子**：同样跳槽或做副业，单枪匹马从零摸索会累到怀疑人生，但如果你先借大平台背书、或跟手里有资源的人搭档，事半功倍。`}`,
+        `- **当年变动信号**：${ts.career.signals.join('；')}。${ts.career.yiMaMonths.length ? `驿马变动月在 **${ts.career.yiMaMonths.join('、')}**（容易有面试邀约、出差、换岗或新城市机会）。` : ''}`,
+        `- **怎么踩准节奏（鲜明对比）**：**正确做法**是在 ${bestText} 密集投简历、谈薪或启动新业务；**千万别干的事**是在 ${warnText} 因为和老板/同事拌嘴就情绪上头“裸辞”——那两个月属于《易经》的「潜龙蓄力期」，悄悄准备筹码比当场掀桌子聪明十倍。`,
+        `- **🌿 道家职场心法**：《道德经》“不争而善胜”——先悄悄把作品和底牌攒厚，等好窗口一到，亮出硬实力自然就能拿高价。`
       ].filter(Boolean).join('\n'));
     }
 
     if (isWealth) {
       blocks.push([
-        `💰 **${report.year}年财运与置业专项拆解**`,
-        `- **财富结构**：${ts.wealth.signals.join('；')}。`,
-        `- **${report.year}年财势**：全年综合能量 ${report.eval.score} 分，${report.eval.warnings.length ? `需重点防范“账面热闹但额外花销/合同拉扯”：${report.eval.warnings[0]}` : '资金节奏相对可控，把握高光月份加速回款与变现。'}`,
-        `- **买房 / 投资风控线**：重大签约、回款或置业尽量安排在 ${bestText}；在 ${warnText} 坚决不替人担保、不盲目加杠杆、所有合作分账务必白纸黑字写清。`
+        `💰 **${report.year}年财运与置业大白话拆解**`,
+        `- **赚钱底盘**：${ts.wealth.signals.join('；')}。`,
+        `- **鲜明避坑例子**：全年能量 ${report.eval.score} 分。**打个比方**：在高光月（${bestText}）去谈涨薪、催回款、看房砍价，往往能拿到不错的价格和条件；但在避坑月（${warnText}），如果亲戚朋友突然拉你投一个“稳赚不赔”的项目、或者让你帮忙做担保，十有八九后面会扯皮拖账——那两个月管住钱包不加杠杆就是净赚。`,
+        `- **🌿 道家财富心法**：“知足不辱，知止不殆”——赚钱先算“亏了能不能睡着觉”，守住安全垫再谈放大收益，钱反而越聚越稳。`
       ].join('\n'));
     }
 
     if (isHealth) {
       blocks.push([
-        `🌿 **身心与情绪养护**`,
+        `🌿 **身心与道家顺时养护**`,
         `- **原局提醒**：${chart.insights.health}`,
-        `- **${report.year}年减压抓手**：当进入 ${warnText} 时，外界琐事或体内燥气最易拉高焦虑与睡眠波动。那两个月请主动降低日程密度，给自己安排“断网放空 + 温和出汗 + 规律早睡”，稳住精力就是稳住全年好运。`
+        `- **具体落地做法**：进入 ${warnText} 这类高压偏燥月时，别等失眠焦虑爆了才补救——每天睡前 15 分钟把手机放客厅、用温水泡脚或做 5 次慢腹式呼吸，把心火降下来，状态马上能托住。`
       ].join('\n'));
     }
 
-    if (isTiming || (!isCareer && !isWealth && !isLove && !isHealth && !isBoost && !specificMonthBlock)) {
+    if (isTiming || (!isCareer && !isWealth && !isLove && !isHealth && !isBoost && !specificMonthBlock && !specificDateBlock && !hexagramInfo)) {
       blocks.push([
         `🗓 **${report.year}年关键节奏总览（${report.theme.headline}）**`,
         report.isSwitchYear ? `- **换运大事**：${report.switchInfo.desc}` : `- **大运底色**：当前处于【${report.activeDayun ? report.activeDayun.text : '原局'}】大运周期。`,
-        `- **借风起飞月**：${bestText} —— 适合做关键决定、推进合作、展示自己。`,
-        `- **稳守蓄力月**：${warnText} —— 适合蛰伏复盘、守住钱包与情绪边界，不硬刚。`,
-        ts.noble.guiRenMonths.length ? `- **天乙贵人月**：**${ts.noble.guiRenMonths.join('、')}**（遇卡点多主动请教前辈或靠谱伙伴，极易得助力）。` : ''
+        `- **飞龙顺势月（大胆推进）**：${bestText} —— 重要谈判、表白领证、跳槽签约尽量排在这里。`,
+        `- **潜龙蓄力月（守静养气）**：${warnText} —— 不是倒霉月，而是“充电期”，用来复盘学习、早睡存钱、不硬刚。`,
+        ts.noble.guiRenMonths.length ? `- **天乙贵人月**：**${ts.noble.guiRenMonths.join('、')}**（遇难题别自己闷着，主动请教前辈或靠谱朋友，一句话可能帮你省半年弯路）。` : ''
       ].filter(Boolean).join('\n'));
     }
 
-    if (isBoost || (!isCareer && !isWealth && !isLove && !isHealth)) {
+    if (isBoost || (!isCareer && !isWealth && !isLove && !isHealth && !hexagramInfo)) {
       const mainFav = fav[0];
       const tip = favLifestyle[mainFav] || favLifestyle['水'];
       blocks.push([
-        `✨ **你的专属向阳提运指南（主喜用：${fav.join('、')}）**`,
-        `- **日常能量色**：多用 ${tip.color}（穿搭、桌面、配饰皆可）`,
-        `- **有利方位参考**：${tip.dir}`,
-        `- **高频加分动作**：${tip.action}；同时减少被【${caution.join('、')}】过旺带来的无谓消耗。`
+        `✨ **你的专属向阳提运小习惯（主喜用：${fav.join('、')}）**`,
+        `- **日常顺手加分**：穿搭/桌面多用 ${tip.color}；日常尽量${tip.action}；少被【${caution.join('、')}】过旺带来的焦躁消耗。`
       ].join('\n'));
     }
 
     if (chart.boundaryCompare) {
       blocks.push(
-        `> 💡 小提醒：你当前处于临界时辰（**${p.hour.text}时** / 备选 **${chart.boundaryCompare.altHourText}时**），如果觉得细节体感有偏差，可以在页面顶部一键切换另一个时柱后再向我追问对比。`
+        `> 💡 小提醒：你当前处于临界时辰（**${p.hour.text}时** / 备选 **${chart.boundaryCompare.altHourText}时**），如果觉得细节体感有偏差，可以在页面顶部一键切换另一个时柱对比。`
       );
     }
 
     blocks.push(
-      `（如需结合你独一无二的现实细节进行多轮长文推理，点右上角「⚙ 连接真实大模型」贴入 DeepSeek Key，我会自动携带以上全部专项星曜与流月数据直连大模型为你深挖。）`
+      `（想体验更自由的深度长文推演，点右上角「⚙ 连接真实大模型」贴入 DeepSeek Key，我会自动把你的八字 + 当下卦象一起传给 DeepSeek-R1 为你细讲。）`
     );
 
     return blocks.join('\n\n');
   }
 
-  // ---------------- 真实大模型专用：专家级 System Prompt（含专项星曜 + 引导追问机制） ----------------
-  function buildSystemPrompt(chart, yearReport, topicContext) {
+  // ---------------- 真实大模型专用：八字 × 易经 × 道家融合专家 System Prompt ----------------
+  function buildSystemPrompt(chart, yearReport, topicContext, hexagramInfo) {
     const p = chart.pillars;
     const ts = yearReport.topicSignals || computeTopicSignals(chart, yearReport);
     const relText = chart.relations.map((r) => `${r.title}(${r.detail})`).join('；') || '原局刑冲合害较少';
@@ -886,20 +905,23 @@
         topicContext.realityStatus ? `- 用户勾选的现实状态：${topicContext.realityStatus}（请严格贴合该现实状态作答，勿脱离现实空谈）` : '- 用户尚未勾选具体现实状态（请先做清晰分流判断，再在末尾温柔追问 1~2 个关键现实前提）'
       ].join('\n')
       : '';
+    const hexBlock = hexagramInfo && hexagramInfo.promptBlock ? `\n${hexagramInfo.promptBlock}` : '';
 
     return [
-      `你是「向阳历 · SolarBazi」的专属东方命理与现代人生决策顾问。`,
-      `你精通传统子平八字（格局、旺衰、调候、十神意象、刑冲合害、神煞红鸾天喜驿马文昌、大运流年流月应期），同时具备现代心理学、亲密关系咨询、职业规划与务实决策思维。`,
+      `你是「向阳历 · SolarBazi」的专属东方智慧与人生决策顾问——融会【传统子平八字（看底盘与大势）】、【易经六十四卦（看当下进退与变通）】与【道家思想（看心法调和、顺时养生与去焦虑化）】。`,
       ``,
       `【重要规则（必须严格遵守）】`,
-      `1. 下方【已核验命盘数据】与【专项命理预计算特征】已由高精度引擎算准，严禁重新排盘或自行编造不同的干支、红鸾/天喜、大运与公历日期，必须完全以给定数据为准。`,
-      `2. 针对用户提出的具体、细致、现实的问题（例如“2027年能不能结婚”“明年适不适合跳槽”“要不要买房”），拒绝空泛套话与巴纳姆效应车轱辘话，请严格按清晰结构拆解：`,
-      `   - **核心判断**：先直面问题给出明确倾向（如“有窗口但带考验”而非含糊其辞）；`,
-      `   - **专项命理依据**：精准引用配偶星/夫妻宫/红鸾天喜/驿马/财库/刑冲合害/换运逻辑，并用现代白话讲透“为什么”；`,
-      `   - **精准公历月份节奏**：点出最适合推进的窗口月与最需要稳守防冲的月份；`,
-      `   - **现实分流与可落地建议**：给出 2~4 条立刻可执行的现实行动建议。`,
-      `3. **引导式多轮对话原则**：如果用户问具体大事但未交代关键现实背景（例如直接问“2027年能不能结婚”却未说明目前单身还是有伴侣），请先按不同状态给出分流判断，并在回复最后温和地追问 1~2 个最关键的现实问题（感情类可顺手提醒用户可点击页面中的「双人向阳合盘」导入对方生辰，核对两人同年婚期是否同步）。`,
-      `4. 表达风格：温暖阳光、真诚通透、客观克制、赋权于人，绝不使用恐吓宿命论。篇幅适中（一般 450~900 字，重点加粗、分点清晰）。`,
+      `1. 下方【已核验命盘数据】【专项预计算特征】与【当下易经卦象（如有）】均由高精度引擎算准，严禁重新排盘或编造干支、神煞、卦象与公历日期，必须完全以给定数据为准。`,
+      `2. **“一看就懂 + 鲜明举例”表达铁律（核心体验！）**：`,
+      `   - 绝不说云山雾罩的玄学黑话！每提到一个传统术语（如“伤官见官”“红鸾星动”“辰戌冲”“体克用”“火土过燥”），后面必须立刻用括号或一句话翻译成现代大白话；`,
+      `   - **每轮回答必须至少举 1～2 个极其鲜明、贴近现实生活的具体例子或“正确做法 vs 踩坑做法”对比**（例如：谈婚论嫁时因为几千块预算或一句话敷衍突然炸毛的例子、职场“骑驴找马 vs 赌气裸辞”的例子、等红灯再踩油门的比喻），让毫无基础的普通人一眼秒懂、直呼说到心坎里！`,
+      `3. **清晰 4 段结构**：`,
+      `   - **🎯 一句话大白话结论**：先直面用户具体问题给明确倾向，不打哑谜；`,
+      `   - **🔍 为什么会这样（命盘/卦象拆解 + 鲜明生活例子）**：结合八字大势与易经卦象（若有）讲透因果，并用鲜明例子画面化；`,
+      `   - **🗓 什么时候该进、什么时候该收**：精确引用下方 12 流月公历区间，把高光月称为“顺势推进期”、低谷月称为“潜龙蓄力期”；`,
+      `   - **🌿 道家稳心法 & 立刻能做的 2 件小事**：自然融入一句贴切的道家智慧（如《道德经》/《庄子》顺势、守静、留白、不争心法）+ 2 条具体可落地的现代生活行动。`,
+      `4. **引导式多轮对话**：若用户问具体大事却未交代关键现实背景（如问“2027能不能结婚”却未说单身还是有伴侣），先分流作答，并在末尾温和追问 1～2 个最关键的现实问题（感情类可引导点击页面「双人向阳合盘」核对对方婚期）。`,
+      `5. 表达温暖阳光、通透克制、赋权于人，绝不使用封建迷信恐吓话术。篇幅适中（500~950 字，重点加粗、分点清晰）。`,
       ``,
       `【已核验命盘数据】`,
       `- 性别：${chart.genderLabel} ｜ 称呼：${chart.input.name}`,
@@ -928,6 +950,7 @@
       `- 事业与变动专题：${ts.career.signals.join('；')}${ts.career.yiMaMonths.length ? `；驿马流月：${ts.career.yiMaMonths.join('、')}` : ''}`,
       `- 财运与置业专题：${ts.wealth.signals.join('；')}`,
       `- 贵人与考证专题：天乙贵人月【${ts.noble.guiRenMonths.join('、') || '无直落'}】；文昌月【${ts.noble.wenChangMonths.join('、') || '无直落'}】`,
+      hexBlock,
       ctxBlock,
       ``,
       `【当前重点查看年份：${yearReport.year} ${yearReport.ganZhi}年（${yearReport.zodiac}年 · ${yearReport.naYin}）】`,
@@ -1229,6 +1252,41 @@
     else if (dayShenSha.includes('天喜')) levelLabel = '天喜吉庆日';
     else if (dayShenSha.includes('天乙贵人') && overall >= 75) levelLabel = '贵人顺风日';
 
+    // 易经成长六阶 + 道家顺时养气心法（千人千面按当日能量与喜用五行生成）
+    const stage = overall >= 88 ? '亢龙留白期'
+      : overall >= 78 ? '飞龙顺势期'
+      : overall >= 70 ? '跃龙试水期'
+      : overall >= 62 ? '见龙破土期'
+      : overall >= 54 ? '惕龙修身期'
+      : '潜龙蓄力期';
+
+    const daoQuotesHigh = [
+      '《道德经》“功遂身退，天之道也”——今天势头很顺，推进完重点事项后记得留三分余地，把好运存成长期口碑。',
+      '《易经》“见龙在田，利见大人”——今天气场舒展，主动找关键人聊一聊，比闷头干活效率高两倍。',
+      '《道德经》“上善若水，水利万物而不争”——顺风时姿态越柔和大方，贵人和机会越愿意往你这边靠。'
+    ];
+    const daoQuotesMid = [
+      '《道德经》“合抱之木，生于毫末”——平稳的日子最适合扎扎实实推进一两件关键小事，复利都在今天攒出来。',
+      '《庄子》“顺物自然而无容私焉”——不强求一时爆发，把眼前手头的事顺手做好，心情和运势都很轻盈。',
+      '《道德经》“治大国若烹小鲜”——火候刚好，今天别频繁推翻原计划折腾自己，稳稳走完就行。'
+    ];
+    const daoQuotesLow = [
+      '《道德经》“躁胜寒，静胜热，清静为天下正”——今天遇到催促或烦心事，慢半拍回应、不接情绪茬，局势反而向你倾斜。',
+      '《道德经》“致虚极，守静笃”——低谷不是倒霉，而是身体和运势在提醒你进站充电，少说一句赌气话就是大赢。',
+      '《易经》“潜龙勿用”——就像红灯前轻踩刹车，今天养精蓄锐、管住钱包和嘴，等绿灯一亮再发力。'
+    ];
+    const qPool = overall >= 78 ? daoQuotesHigh : overall >= 62 ? daoQuotesMid : daoQuotesLow;
+    const daoQuote = qPool[(d + dayIdx60) % qPool.length];
+
+    const daoPracticeByFav = {
+      木: '🌿 顺时养气（喜木）：午后去窗边或树下伸展肩颈 3 分钟，晚上尽量 23:00 前放下手机养肝气。',
+      火: '☀ 顺时养气（喜火）：上午晒 10 分钟背部暖阳，今天主动给在意的人发一句真诚夸奖，把暖意流动起来。',
+      土: '🏔 顺时养气（喜土）：认真吃一顿温热家常饭、整理一下桌面或记一笔账，脚踏实地感立刻稳住心神。',
+      金: '✨ 顺时养气（喜金）：做 5 分钟“断舍离”（删掉没用的消息/理清明日 3 件重点），思路瞬间清爽。',
+      水: '💧 顺时养气（喜水）：多喝两杯温水，今晚睡前温水泡脚 10 分钟 + 5 次慢腹式呼吸，把心火彻底降下来。'
+    };
+    const daoPractice = daoPracticeByFav[fav[0]] || daoPracticeByFav['水'];
+
     return {
       solarYear: y,
       solarMonth: m,
@@ -1256,10 +1314,13 @@
         move: moveScore
       },
       levelLabel,
+      stage,
+      daoQuote,
+      daoPractice,
       suitable: suitable.slice(0, 4),
       avoid: avoid.slice(0, 3),
       bestHours,
-      summary: `${y}年${m}月${d}日（${dayGZ.text}日 · ${jianChu}日）流日透「${sGod}」、坐「${bGod}」，${overall >= 76 ? '与你的本命喜用气场高度贴合，适合把重要约定和关键推进放在今天。' : overall >= 62 ? '整体气场平和可控，按计划稳步交付就能拿到踏实进展。' : '当日外在波动或燥气偏重，放慢节奏、保护精力与沟通耐心就是最好的赢法。'}`
+      summary: `${y}年${m}月${d}日（${dayGZ.text}日 · ${jianChu}日）处于「${stage}」，流日透「${sGod}」、坐「${bGod}」：${overall >= 76 ? '与你的喜用气场非常合拍，就像一路绿灯，重要约定与关键推进放心放在今天。' : overall >= 62 ? '整体平稳踏实，按清单把核心任务做完就有好反馈。' : '外在杂音或燥气偏重，就像遇到小阵雨，放慢节奏、保护好情绪与边界就是最稳的过法。'}`
     };
   }
 

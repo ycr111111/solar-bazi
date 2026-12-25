@@ -8,6 +8,7 @@
   const Cities = window.SolarBazi.Cities;
   const Bazi = window.SolarBazi.Bazi;
   const Fortune = window.SolarBazi.Fortune;
+  const IChing = window.SolarBazi.IChing;
   const Synastry = window.SolarBazi.Synastry;
 
   const STORAGE_PROFILES_KEY = 'solarbazi_profiles_v1';
@@ -109,6 +110,7 @@
     almanacMonth: new Date().getMonth() + 1,
     almanacGoal: 'overall',    // 'overall' | 'marriage' | 'career' | 'move'
     selectedAlmanacDateKey: '',
+    currentHexagram: null,     // { hex, syncTag, syncSummary, promptBlock }
     activeTopic: 'marriage', // 'marriage' | 'career' | 'wealth' | 'general'
     realityStatus: '',       // 用户勾选的现实状态
     hasAskedOnce: false,
@@ -175,6 +177,16 @@
     almanacTopPicks: $('almanacTopPicks'),
     almanacGrid: $('almanacGrid'),
     dailySignCard: $('dailySignCard'),
+    ichingForm: $('ichingForm'),
+    inputHexQuestion: $('inputHexQuestion'),
+    inputHexNum1: $('inputHexNum1'),
+    inputHexNum2: $('inputHexNum2'),
+    btnCastHex: $('btnCastHex'),
+    btnClearHex: $('btnClearHex'),
+    ichingResultBox: $('ichingResultBox'),
+    attachedHexBar: $('attachedHexBar'),
+    attachedHexText: $('attachedHexText'),
+    btnDetachHex: $('btnDetachHex'),
     form: $('baziForm'),
     btnCalLunar: $('btnCalLunar'),
     btnCalSolar: $('btnCalSolar'),
@@ -574,6 +586,10 @@
     state.realityStatus = '';
     state.selectedDetailDay = null;
     state.selectedAlmanacDateKey = '';
+    state.currentHexagram = null;
+    if (el.ichingResultBox) el.ichingResultBox.classList.add('hidden');
+    if (el.btnClearHex) el.btnClearHex.classList.add('hidden');
+    updateAttachedHexUI();
     updateLeapControl();
     renderPersonASummary(null);
     updateVisibilityStates();
@@ -877,10 +893,111 @@
           </div>
         </div>
 
+        <div class="sign-dao-box">
+          <div class="sign-dao-head">
+            <span>🌿 今日道家心法 · 顺时养气</span>
+            <span class="sign-stage-badge">${day.stage || '顺势期'}</span>
+          </div>
+          <div class="sign-dao-quote">${day.daoQuote || ''}</div>
+          <div class="sign-dao-practice">${day.daoPractice || ''}</div>
+        </div>
+
         <div class="sign-actions">
           <button type="button" class="btn btn-sun-outline btn-sm" id="btnDayToDetail" data-date-key="${day.dateKey}">代入专业细盘看联动 →</button>
           <button type="button" class="btn btn-sun btn-sm" id="btnDayAskAi" data-date-key="${day.dateKey}">问 AI 这一天适合办大事吗</button>
         </div>
+      </div>
+    `;
+  }
+
+  // ---------------- 易经六十四卦 · 命卦合参渲染 ----------------
+  function renderHexLinesHtml(lines, movingLine) {
+    // 视觉从上爻(index 5)画到初爻(index 0)
+    const rows = [];
+    for (let i = 5; i >= 0; i--) {
+      const isYang = lines[i] === 1;
+      const isMoving = movingLine && (i + 1 === movingLine);
+      rows.push(`
+        <div class="hex-line-row ${isMoving ? 'is-moving' : ''}">
+          ${isYang ? '<span class="hex-bar-yang"></span>' : '<span class="hex-bar-yin"></span><span class="hex-bar-yin"></span>'}
+          ${isMoving ? '<span class="hex-moving-dot" title="动爻变化处"></span>' : ''}
+        </div>
+      `);
+    }
+    return `<div class="hex-lines-box">${rows.join('')}</div>`;
+  }
+
+  function updateAttachedHexUI() {
+    if (!el.attachedHexBar) return;
+    if (state.currentHexagram && state.currentHexagram.hex) {
+      const h = state.currentHexagram.hex;
+      el.attachedHexText.textContent = `☯ 已挂载当下卦象：【${h.ben.name}】→ 变【${h.bian.name}】（${state.currentHexagram.syncTag}），下方提问将自动「八字 × 易经 × 道家」三位一体合参`;
+      el.attachedHexBar.classList.remove('hidden');
+    } else {
+      el.attachedHexBar.classList.add('hidden');
+    }
+  }
+
+  function renderIChingResult() {
+    if (!el.ichingResultBox) return;
+    updateAttachedHexUI();
+    if (!state.currentHexagram || !state.currentHexagram.hex) {
+      el.ichingResultBox.classList.add('hidden');
+      if (el.btnClearHex) el.btnClearHex.classList.add('hidden');
+      return;
+    }
+    const bundle = state.currentHexagram;
+    const h = bundle.hex;
+    if (el.btnClearHex) el.btnClearHex.classList.remove('hidden');
+    el.ichingResultBox.classList.remove('hidden');
+
+    el.ichingResultBox.innerHTML = `
+      <div class="hex-trio-grid">
+        <div class="hex-visual-card is-primary">
+          <span class="hex-role-tag">本卦 · 眼下现状</span>
+          ${renderHexLinesHtml(h.ben.lines, h.movingLine)}
+          <div class="hex-name">${h.ben.name}</div>
+          <div class="hex-sub">${h.ben.upper.nature}${h.ben.lower.nature} · ${h.ben.headline}</div>
+          <small style="color:var(--ink-muted);font-size:11.5px;">第 ${h.movingLine} 爻发动（${h.movingLineName}）</small>
+        </div>
+        <div class="hex-visual-card">
+          <span class="hex-role-tag">互卦 · 暗线过程</span>
+          ${renderHexLinesHtml(h.hu.lines, 0)}
+          <div class="hex-name">${h.hu.name}</div>
+          <div class="hex-sub">${h.hu.headline}</div>
+          <small style="color:var(--ink-muted);font-size:11.5px;">中途容易出现的隐藏细节</small>
+        </div>
+        <div class="hex-visual-card">
+          <span class="hex-role-tag">变卦 · 趋势结局</span>
+          ${renderHexLinesHtml(h.bian.lines, 0)}
+          <div class="hex-name">${h.bian.name}</div>
+          <div class="hex-sub">${h.bian.headline}</div>
+          <small style="color:var(--ink-muted);font-size:11.5px;">结局体变：${h.endRelation.relation}（${h.endRelation.verdict}）</small>
+        </div>
+      </div>
+
+      <div class="hex-explain-grid">
+        <div class="hex-explain-tile is-highlight">
+          <h4>🎯 一句话看懂现状（${h.tiYong.relation} · ${h.tiYong.verdict}）</h4>
+          <p>${h.ben.plainMeaning} ${h.tiYong.explain}</p>
+        </div>
+        <div class="hex-explain-tile">
+          <h4>💡 鲜明生活例子（一看就懂）</h4>
+          <p>${h.ben.vividExample} 往后演进到「${h.bian.name}」：${h.bian.vividExample}</p>
+        </div>
+        <div class="hex-explain-tile is-highlight">
+          <h4>☀ 命卦合参（八字 × 易经）：${bundle.syncTag}</h4>
+          <p>${bundle.syncSummary.replace(/\*\*/g, '')}</p>
+        </div>
+        <div class="hex-explain-tile">
+          <h4>🌿 道家稳心心法</h4>
+          <p>${h.ben.daoQuote}</p>
+        </div>
+      </div>
+
+      <div class="hex-cta-bar">
+        <span>起卦依据：${h.methodLabel}${h.question ? ` ｜ 所问：${escapeHtml(h.question)}` : ''}</span>
+        <button type="button" class="btn btn-sun btn-sm" id="btnAskAiWithHex">✨ 带着这一卦去问 AI 顾问（命卦合参深聊） →</button>
       </div>
     `;
   }
@@ -1590,10 +1707,11 @@
 
   function refreshPromptPreview(q) {
     const topicCtx = getActiveTopicContext();
+    const hexInfo = state.currentHexagram;
     if (state.aiContext === 'pair' && state.currentPair) {
-      el.aiPromptPreview.textContent = Synastry.buildPairSystemPrompt(state.currentPair, topicCtx) + (q ? `\n\n【用户提问】\n${q}` : '');
+      el.aiPromptPreview.textContent = Synastry.buildPairSystemPrompt(state.currentPair, topicCtx, hexInfo) + (q ? `\n\n【用户提问】\n${q}` : '');
     } else if (state.currentChart && state.currentYearReport) {
-      el.aiPromptPreview.textContent = Fortune.buildAIPrompt(state.currentChart, state.currentYearReport, q, topicCtx);
+      el.aiPromptPreview.textContent = Fortune.buildAIPrompt(state.currentChart, state.currentYearReport, q, topicCtx, hexInfo);
     }
   }
 
@@ -1742,10 +1860,11 @@
     state.abortController = controller;
 
     try {
+      const hexInfo = state.currentHexagram;
       if (useExternalLLM) {
         const systemPrompt = isPairCtx
-          ? Synastry.buildPairSystemPrompt(state.currentPair, topicCtx)
-          : Fortune.buildSystemPrompt(state.currentChart, state.currentYearReport, topicCtx);
+          ? Synastry.buildPairSystemPrompt(state.currentPair, topicCtx, hexInfo)
+          : Fortune.buildSystemPrompt(state.currentChart, state.currentYearReport, topicCtx, hexInfo);
         // 携带最近 8 条真实多轮对话（跳过索引0欢迎语）
         const recentMsgs = state.chatHistory
           .slice(1, thinkingIdx)
@@ -1789,10 +1908,10 @@
         await new Promise((r) => setTimeout(r, 200));
         state.chatHistory[thinkingIdx] = {
           role: 'assistant',
-          source: isPairCtx ? '💞 内置合盘顾问（未配置大模型 Key）' : '☀ 内置专项顾问（免费版）',
+          source: isPairCtx ? '💞 内置合盘顾问（未配置大模型 Key）' : '☀ 内置专项顾问（八字×易经×道家）',
           content: isPairCtx
-            ? Synastry.answerPairLocally(state.currentPair, q, topicCtx)
-            : Fortune.answerQuestionLocally(state.currentChart, state.currentYearReport, q, topicCtx),
+            ? Synastry.answerPairLocally(state.currentPair, q, topicCtx, hexInfo)
+            : Fortune.answerQuestionLocally(state.currentChart, state.currentYearReport, q, topicCtx, hexInfo),
           streaming: false
         };
       }
@@ -1803,9 +1922,10 @@
           state.chatHistory[thinkingIdx].content = '已停止本次生成。';
         }
       } else {
+        const hexInfo = state.currentHexagram;
         const fallbackAnswer = isPairCtx
-          ? Synastry.answerPairLocally(state.currentPair, q, topicCtx)
-          : Fortune.answerQuestionLocally(state.currentChart, state.currentYearReport, q, topicCtx);
+          ? Synastry.answerPairLocally(state.currentPair, q, topicCtx, hexInfo)
+          : Fortune.answerQuestionLocally(state.currentChart, state.currentYearReport, q, topicCtx, hexInfo);
         state.chatHistory[thinkingIdx] = {
           role: 'assistant',
           source: '☀ 内置专项顾问（连接异常已兜底）',
@@ -2747,6 +2867,50 @@
           el.aiWorkbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
           submitAiQuestion(goalAskMap[state.almanacGoal] || goalAskMap.overall);
         }
+      });
+    }
+
+    // 易经六十四卦：静心起卦、清空卦象、带着卦象去问 AI
+    if (el.ichingForm && IChing) {
+      el.ichingForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!state.currentChart || !state.currentYearReport) {
+          showToast('请先在上方填写生辰并生成星图，才能做命卦合参 ☀');
+          return;
+        }
+        const q = (el.inputHexQuestion.value || '').trim();
+        const n1 = el.inputHexNum1.value;
+        const n2 = el.inputHexNum2.value;
+        playRitualReveal('静心感应当下气机 · 推演易经六十四卦并与八字合参…', () => {
+          const hex = IChing.castHexagram({ question: q, num1: n1, num2: n2 });
+          const combined = IChing.combineWithBazi(state.currentChart, state.currentYearReport, hex);
+          state.currentHexagram = Object.assign({ hex }, combined);
+          renderIChingResult();
+          refreshPromptPreview(el.inputAiQuestion.value);
+          showToast(`得卦【${hex.ben.name}】→ 变【${hex.bian.name}】，已自动挂载到 AI 工作台 ☯`);
+        });
+      });
+    }
+
+    const clearAttachedHex = () => {
+      state.currentHexagram = null;
+      renderIChingResult();
+      refreshPromptPreview(el.inputAiQuestion.value);
+      showToast('已清除当前挂载的卦象');
+    };
+    if (el.btnClearHex) el.btnClearHex.addEventListener('click', clearAttachedHex);
+    if (el.btnDetachHex) el.btnDetachHex.addEventListener('click', clearAttachedHex);
+
+    if (el.ichingResultBox) {
+      el.ichingResultBox.addEventListener('click', (e) => {
+        if (!e.target.closest('#btnAskAiWithHex') || !state.currentHexagram) return;
+        const h = state.currentHexagram.hex;
+        const askText = h.question
+          ? `我刚静心起了一卦，得【${h.ben.name}】变【${h.bian.name}】，请结合我的八字和大运流年，用大白话和鲜明例子详细帮我解答：${h.question}`
+          : `我刚静心起了一卦，得【${h.ben.name}】（第${h.movingLine}爻动）变【${h.bian.name}】，请结合我的八字与 ${state.currentYearReport.year} 年运势做「命卦合参」，用大白话和生活例子告诉我眼下该进还是该守？`;
+        if (state.aiContext !== 'single') switchAiContext('single');
+        el.aiWorkbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        submitAiQuestion(askText);
       });
     }
 

@@ -442,8 +442,8 @@
     };
   }
 
-  // ---------------- 合盘专用：专家级 System Prompt & 离线问答（含双人婚期同频预计算） ----------------
-  function buildPairSystemPrompt(pair, topicContext) {
+  // ---------------- 合盘专用：专家级 System Prompt & 离线问答（含双人婚期同频 + 大白话举例 + 道家心法） ----------------
+  function buildPairSystemPrompt(pair, topicContext, hexagramInfo) {
     const a = pair.chartA;
     const b = pair.chartB;
     const tsA = pair.timing.repA.topicSignals;
@@ -462,18 +462,19 @@
     const ctxLine = topicContext && topicContext.realityStatus
       ? `\n- 用户勾选的当前关系状态：${topicContext.realityStatus}（请严格贴合此状态解答）`
       : '';
+    const hexBlock = hexagramInfo && hexagramInfo.promptBlock ? `\n${hexagramInfo.promptBlock}` : '';
 
     return [
-      `你是「向阳历 · SolarBazi」的资深东方合盘与关系决策顾问（专精双人八字合婚、婚期同步推演、商业合伙评估与现代亲密/协作心理学）。`,
+      `你是「向阳历 · SolarBazi」的资深东方合盘与关系决策顾问（融会双人子平合盘、易经卦象与道家关系心法）。`,
       ``,
       `【重要规则（必须严格遵守）】`,
       `1. 下方双方的四柱八字、真太阳时、喜忌、红鸾天喜、动婚指数、交叉刑冲合害与 ${pair.year} 年 12 流月得分均已由高精度引擎算准，严禁重新推算或更改干支。`,
-      `2. 当前合盘场景为：【${pair.scene.name}】（${pair.scene.badge}）。${ctxLine}请完全贴合该场景与用户的具体细致提问来分析，禁止套话空话：`,
-      `   - **明确结论**：直接回应用户最关心的核心问题（如是否适合结婚/合伙）；`,
-      `   - **双盘命理拆解**：结合双方五行喜用互补、日柱合冲、动婚同步度与十神分工讲清底层原因；`,
-      `   - **${pair.year}年具体时机**：精确引用下方双人同频/错峰的公历月份区间；`,
-      `   - **可执行相处/合作方案**：给出 2~4 条具体、温暖、能马上照做的化解或升级方法，并在末尾按需温和追问 1 个关键现实背景以推进下一轮解答。`,
-      `3. 表达温暖阳光、客观理性、不挑拨矛盾也不盲目画大饼。`,
+      `2. 当前合盘场景为：【${pair.scene.name}】（${pair.scene.badge}）。${ctxLine}`,
+      `3. **“一看就懂 + 鲜明举例”表达铁律**：`,
+      `   - 所有命理术语（如夫妻宫六冲、五行互补、十神分工）必须立刻翻译成现代大白话；`,
+      `   - **必须举 1～2 个极鲜明的日常相处/合作例子**（例如旅游做攻略谁拍板、吵架时谁先递台阶、合伙分账怎么定规矩），让用户一眼看懂两人真实的相处化学反应！`,
+      `   - 按四段结构输出：**🎯 一句话合盘结论 → 🔍 双盘底层原因 + 鲜明生活例子 → 🗓 ${pair.year}年具体同频/避坑月份 → 🌿 道家关系心法与 2 条落地建议**，末尾可温和追问 1 个现实细节。`,
+      `4. 表达温暖阳光、客观理性、不挑拨矛盾也不盲目画大饼。`,
       ``,
       `【甲方命盘：${a.input.name}（${a.genderLabel}）】`,
       `- 四柱：${a.fourPillarsText}（格局：${a.analysis.patternName} ｜ ${a.analysis.strengthLevel}）`,
@@ -492,12 +493,13 @@
       `- 交叉关系：${crossText}`,
       `- 角色分工：${pair.roles.aRoleText} ${pair.roles.bRoleText}`,
       marriageSyncLines,
+      hexBlock,
       `- ${pair.year}年双人 12 流月同频表：`,
       `  - ${monthSync}`
     ].filter(Boolean).join('\n');
   }
 
-  function answerPairLocally(pair, question, topicContext) {
+  function answerPairLocally(pair, question, topicContext, hexagramInfo) {
     const a = pair.chartA.input.name;
     const b = pair.chartB.input.name;
     const tsA = pair.timing.repA.topicSignals;
@@ -508,17 +510,22 @@
     const isMarriageQ = pair.scene.id === 'love' || /结婚|领证|订婚|婚期|家长|婚姻/.test(question || '');
 
     const marriageLine = (isMarriageQ && tsA && tsB)
-      ? `- **${pair.year}年婚期同步核验**：${a}动婚指数 **${tsA.marriage.score} 分**（红鸾${tsA.stars.hongLuanText}/天喜${tsA.stars.tianXiText}），${b}动婚指数 **${tsB.marriage.score} 分**（红鸾${tsB.stars.hongLuanText}/天喜${tsB.stars.tianXiText}）。${(tsA.marriage.score >= 68 && tsB.marriage.score >= 68) ? '两人同年都具备明显动婚信号，非常适合在双人高光月顺势敲定订婚/领证！' : '两人当年节奏略有快慢差，建议先在共振高光月对齐未来共识，别在低谷月逼着做决定。'}`
+      ? `- **${pair.year}年婚期同步核验**：${a}动婚指数 **${tsA.marriage.score} 分**（红鸾${tsA.stars.hongLuanText}/天喜${tsA.stars.tianXiText}），${b}动婚指数 **${tsB.marriage.score} 分**（红鸾${tsB.stars.hongLuanText}/天喜${tsB.stars.tianXiText}）。${(tsA.marriage.score >= 68 && tsB.marriage.score >= 68) ? '**打个比方**：两人今年就像同时站上了起跑线，在双人高光月聊订婚/领证会非常顺手！' : '**打个比方**：一个人已经想加速、另一个人还在系鞋带——在共振高光月耐心聊清共同节奏，比在低谷月催着拍板管用十倍。'}`
+      : '';
+
+    const hexLine = hexagramInfo && hexagramInfo.hex
+      ? `- **☯ 易经合参（${hexagramInfo.hex.ben.name} → ${hexagramInfo.hex.bian.name}）**：${hexagramInfo.hex.ben.plainMeaning} ${hexagramInfo.hex.ben.vividExample}`
       : '';
 
     return [
-      `💞 结合 **${a}（${pair.chartA.fourPillarsText}）** 与 **${b}（${pair.chartB.fourPillarsText}）** 的【${pair.scene.name}】合盘（综合 **${pair.totalScore} 分 · ${pair.levelTitle}**）${reality ? `与当前状态「**${reality}**」` : ''}，为你拆解如下：`,
+      `💞 结合 **${a}（${pair.chartA.fourPillarsText}）** 与 **${b}（${pair.chartB.fourPillarsText}）** 的【${pair.scene.name}】合盘（综合 **${pair.totalScore} 分 · ${pair.levelTitle}**）${reality ? `与当前状态「**${reality}**」` : ''}，直接用大白话为你拆解：`,
       `- **能量互补**：${pair.complement.tag}。${pair.complement.summary}`,
       marriageLine,
-      `- **核心相处/分工**：${pair.roles.aRoleText} ${pair.roles.bRoleText} ${pair.roles.advice}`,
-      `- **${pair.year}年关键窗口**：双人高光共振月在 ${bestStr}（极适合见家长、领证或敲定大事）；稳守避坑月在 ${warnStr}（防情绪同步上头）。`,
-      `- **重点避雷**：${pair.cautions[0]}`,
-      `> 💡 若想结合你们的真实相处细节继续深度追问，点右上角「⚙ 连接真实大模型」启用 **DeepSeek-R1 / V3** 即可实时一对一推演。`
+      hexLine,
+      `- **日常相处例子与分工**：${pair.roles.aRoleText} ${pair.roles.bRoleText} ${pair.roles.advice}`,
+      `- **${pair.year}年关键窗口**：双人高光共振月在 ${bestStr}（最适合见家长、领证或签重要协议）；稳守避坑月在 ${warnStr}（防两人情绪同时上头、一点小事拌大嘴）。`,
+      `- **🌿 道家关系心法**：《道德经》讲“和光同尘”——好的关系不是把对方改造成和自己一模一样，而是像左右手一样各管一摊、互相托底。`,
+      `> 💡 点右上角「⚙ 连接真实大模型」启用 **DeepSeek-R1 / V3**，我会结合你们的具体相处细节做更深入的一对一推演。`
     ].filter(Boolean).join('\n\n');
   }
 

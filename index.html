@@ -245,7 +245,8 @@
         <button type="button" class="sec-nav-pill" data-jump-sec="secTopicRadar">年度专项信号</button>
         <button type="button" class="sec-nav-pill" data-jump-sec="secDayun">十年大运</button>
         <button type="button" class="sec-nav-pill" data-jump-sec="secFortune">12 流月日历</button>
-        <button type="button" class="sec-nav-pill" data-jump-sec="secAlmanac">📅 专属日历 / 择吉</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secAlmanac">📅 养气日历 / 择吉</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secIChing">☯ 易经一事一卦</button>
         <button type="button" class="sec-nav-pill is-highlight" data-jump-sec="aiWorkbench">✨ 带着问题去深问 →</button>
       </div>
 
@@ -440,6 +441,37 @@
 
           <aside id="dailySignCard" class="daily-sign-card" aria-live="polite"></aside>
         </div>
+      </section>
+
+      <!-- 5.8 易经 × 八字 × 道家：静心一事一卦（命卦合参） -->
+      <section class="card iching-card reveal-section" id="secIChing">
+        <div class="card-head compact">
+          <div>
+            <span class="pill pill-gold">易经六十四卦 × 道家心法 · 命卦合参</span>
+            <h2 class="card-title">静心起一卦 · 看看眼下这件事该进还是该守</h2>
+          </div>
+          <span class="strength-chip">八字定大势 · 易经决当下 · 道家稳心神</span>
+        </div>
+
+        <p class="iching-intro">
+          如果眼下有一件具体拿不准的事（比如“今年要不要和 TA 领证”“这份新工作去不去”），先静心默念 3 秒，再点下方起卦——系统会用梅花易数排出本卦、互卦、变卦，并与你的八字喜用神合参，给出大白话和鲜明例子。
+        </p>
+
+        <form id="ichingForm" class="iching-form" autocomplete="off">
+          <div class="iching-input-main">
+            <input id="inputHexQuestion" type="text" placeholder="写下此刻纠结的一件事（选填），如：2027年我能不能顺利结婚？" />
+          </div>
+          <div class="iching-nums">
+            <input id="inputHexNum1" type="number" min="1" max="999" placeholder="心念数1(选填)" aria-label="心念数字1" />
+            <input id="inputHexNum2" type="number" min="1" max="999" placeholder="心念数2(选填)" aria-label="心念数字2" />
+          </div>
+          <div class="iching-btns">
+            <button type="submit" class="btn btn-sun" id="btnCastHex">☯ 静心感应起一卦</button>
+            <button type="button" class="btn btn-soft hidden" id="btnClearHex">清空卦象</button>
+          </div>
+        </form>
+
+        <div id="ichingResultBox" class="iching-result hidden" aria-live="polite"></div>
       </section>
     </div>
     </div><!-- /#singleView -->
@@ -729,6 +761,12 @@
           <button type="button" class="btn-link" id="btnQuickDeepSeek">一键填入 DeepSeek-R1 →</button>
         </div>
 
+        <!-- 若当前已起过易经卦象，展示轻盈的命卦合参挂载条 -->
+        <div id="attachedHexBar" class="attached-hex-bar hidden">
+          <span id="attachedHexText">☯ 已挂载卦象</span>
+          <button type="button" class="btn-link" id="btnDetachHex">取消挂载 ×</button>
+        </div>
+
         <!-- 快捷提问胶囊（随专题与现状动态变化） -->
         <div class="quick-ask-row" id="quickAskRow"></div>
 
@@ -789,6 +827,7 @@
   <script src="./src/engine/cities.js"></script>
   <script src="./src/engine/bazi.js"></script>
   <script src="./src/engine/fortune.js"></script>
+  <script src="./src/engine/iching.js"></script>
   <script src="./src/engine/synastry.js"></script>
   <script src="./src/ui/app.js"></script>
 </body>
