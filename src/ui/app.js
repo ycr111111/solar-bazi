@@ -103,6 +103,9 @@
   // 应用状态
   const state = {
     appMode: 'single',       // 'single' | 'pair'
+    activePage: 'dao',       // 'dao' | 'iching' | 'bazi' | 'ziwei' | 'pair'
+    baziSubTab: 'core',      // 'core' | 'fortune' | 'dayun'
+    isEditingIntake: true,
     aiContext: 'single',     // 'single' | 'pair'
     chartView: 'simple',     // 'simple' | 'detail'
     selectedDetailMonthIdx: 0, // 0..11 对应流年 12 流月索引
@@ -136,24 +139,40 @@
   // DOM 缓存
   const $ = (id) => document.getElementById(id);
   const el = {
-    tabModeSingle: $('tabModeSingle'),
-    tabModePair: $('tabModePair'),
-    singleView: $('singleView'),
+    intakeStage: $('intakeStage'),
+    workspaceStage: $('workspaceStage'),
+    btnCancelEdit: $('btnCancelEdit'),
+    btnEditProfile: $('btnEditProfile'),
+    summaryName: $('summaryName'),
+    summaryPillars: $('summaryPillars'),
+    summaryMeta: $('summaryMeta'),
+    primaryNav: $('primaryNav'),
+    pageDao: $('pageDao'),
+    pageIching: $('pageIching'),
+    pageBazi: $('pageBazi'),
+    pageZiwei: $('pageZiwei'),
+    pagePair: $('pagePair'),
+    baziSubTabs: $('baziSubTabs'),
+    baziSubCore: $('baziSubCore'),
+    baziSubFortune: $('baziSubFortune'),
+    baziSubDayun: $('baziSubDayun'),
+    btnBaziAskAi: $('btnBaziAskAi'),
+    btnZiweiShare: $('btnZiweiShare'),
+    aiFab: $('aiFab'),
+    aiFabBadge: $('aiFabBadge'),
+    aiDrawerBackdrop: $('aiDrawerBackdrop'),
+    btnCloseAiDrawer: $('btnCloseAiDrawer'),
     pairView: $('pairView'),
     btnAiCtxSingle: $('btnAiCtxSingle'),
     btnAiCtxPair: $('btnAiCtxPair'),
     aiWorkbenchTitle: $('aiWorkbenchTitle'),
     aiWorkbench: $('aiWorkbench'),
-    resultRoot: $('resultRoot'),
-    singleEmptyState: $('singleEmptyState'),
     btnResetSingle: $('btnResetSingle'),
     pairEmptyState: $('pairEmptyState'),
     pairResultRoot: $('pairResultRoot'),
     btnResetPairB: $('btnResetPairB'),
-    journeyStepper: $('journeyStepper'),
     ritualOverlay: $('ritualOverlay'),
     ritualSubtext: $('ritualSubtext'),
-    sectionQuickNav: $('sectionQuickNav'),
     topicRadarTitle: $('topicRadarTitle'),
     topicRadarYearBadge: $('topicRadarYearBadge'),
     topicRadarGrid: $('topicRadarGrid'),
@@ -234,7 +253,6 @@
     btnSaveProfile: $('btnSaveProfile'),
     btnShareLink: $('btnShareLink'),
     btnExportCard: $('btnExportCard'),
-    btnCopyPromptTop: $('btnCopyPromptTop'),
     btnCopyPrompt: $('btnCopyPrompt'),
     aiModeBadge: $('aiModeBadge'),
     btnToggleApiConfig: $('btnToggleApiConfig'),
@@ -548,41 +566,93 @@
     return '';
   }
 
-  function updateJourneyStepper() {
-    if (!el.journeyStepper) return;
-    const hasChart = state.appMode === 'pair'
-      ? Boolean(state.currentPair)
-      : Boolean(state.currentChart && state.currentYearReport);
-    const hasHex = Boolean(state.currentHexagram && state.currentHexagram.hex);
-    let activeStep = 1;
-    if (hasChart) {
-      activeStep = state.hasAskedOnce ? 5 : 4;
-    } else if (hasHex) {
-      activeStep = 3;
+  function openAiDrawer(preferredCtx) {
+    if (!state.currentChart) {
+      showToast('请先填入生辰信息生成星图，再开启专属 AI 顾问 ☀');
+      return;
     }
-    el.journeyStepper.querySelectorAll('.journey-step').forEach((btn) => {
-      const s = Number(btn.dataset.step);
-      btn.classList.toggle('is-active', s === activeStep);
-      btn.classList.toggle('is-done', hasChart ? s < activeStep : s < activeStep);
+    if (preferredCtx && state.aiContext !== preferredCtx) {
+      switchAiContext(preferredCtx);
+    }
+    if (el.aiDrawerBackdrop) el.aiDrawerBackdrop.classList.remove('hidden');
+    if (el.aiWorkbench) el.aiWorkbench.classList.remove('hidden');
+    setTimeout(() => {
+      if (el.inputAiQuestion) el.inputAiQuestion.focus();
+    }, 120);
+  }
+
+  function closeAiDrawer() {
+    if (el.aiDrawerBackdrop) el.aiDrawerBackdrop.classList.add('hidden');
+    if (el.aiWorkbench) el.aiWorkbench.classList.add('hidden');
+  }
+
+  function switchMainPage(pageId) {
+    const validPages = ['dao', 'iching', 'bazi', 'ziwei', 'pair'];
+    if (!validPages.includes(pageId)) return;
+    state.activePage = pageId;
+    state.appMode = pageId === 'pair' ? 'pair' : 'single';
+
+    if (el.primaryNav) {
+      el.primaryNav.querySelectorAll('.primary-nav-tab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.page === pageId);
+      });
+    }
+    const pageMap = {
+      dao: el.pageDao,
+      iching: el.pageIching,
+      bazi: el.pageBazi,
+      ziwei: el.pageZiwei,
+      pair: el.pagePair
+    };
+    Object.keys(pageMap).forEach((k) => {
+      if (pageMap[k]) pageMap[k].classList.toggle('hidden', k !== pageId);
     });
+
+    if (pageId === 'pair') {
+      renderPersonASummary(state.currentChart);
+      el.inputPairYear.value = state.targetYear;
+      if (state.currentPair) switchAiContext('pair');
+    } else if (state.currentChart && state.aiContext === 'pair') {
+      switchAiContext('single');
+    }
+    updateVisibilityStates();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchBaziSubTab(subId) {
+    if (!['core', 'fortune', 'dayun'].includes(subId)) return;
+    state.baziSubTab = subId;
+    if (el.baziSubTabs) {
+      el.baziSubTabs.querySelectorAll('.bazi-subtab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.bazisub === subId);
+      });
+    }
+    if (el.baziSubCore) el.baziSubCore.classList.toggle('hidden', subId !== 'core');
+    if (el.baziSubFortune) el.baziSubFortune.classList.toggle('hidden', subId !== 'fortune');
+    if (el.baziSubDayun) el.baziSubDayun.classList.toggle('hidden', subId !== 'dayun');
   }
 
   function updateVisibilityStates() {
     const hasSingle = Boolean(state.currentChart && state.currentYearReport);
     const hasPair = Boolean(state.currentPair);
+    const showWorkspace = hasSingle && !state.isEditingIntake;
 
-    el.singleEmptyState.classList.toggle('hidden', hasSingle);
-    el.resultRoot.classList.toggle('hidden', !hasSingle);
+    if (el.intakeStage) el.intakeStage.classList.toggle('hidden', showWorkspace);
+    if (el.workspaceStage) el.workspaceStage.classList.toggle('hidden', !showWorkspace);
+    if (el.btnCancelEdit) el.btnCancelEdit.classList.toggle('hidden', !hasSingle);
+
     if (!hasSingle) {
       el.boundaryBanner.classList.add('hidden');
+      closeAiDrawer();
     }
 
-    el.pairEmptyState.classList.toggle('hidden', hasPair);
-    el.pairResultRoot.classList.toggle('hidden', !hasPair);
+    if (el.pairEmptyState) el.pairEmptyState.classList.toggle('hidden', hasPair);
+    if (el.pairResultRoot) el.pairResultRoot.classList.toggle('hidden', !hasPair);
 
-    const showAi = (state.appMode === 'single' && hasSingle) || (state.appMode === 'pair' && hasPair);
-    el.aiWorkbench.classList.toggle('hidden', !showAi);
-    updateJourneyStepper();
+    if (el.aiFab) el.aiFab.classList.toggle('hidden', !showWorkspace);
+    if (el.aiFabBadge) {
+      el.aiFabBadge.classList.toggle('hidden', !(state.currentHexagram && state.currentHexagram.hex));
+    }
   }
 
   function playRitualReveal(subText, onDone) {
@@ -622,6 +692,7 @@
     state.currentHexagram = null;
     state.currentZiWei = null;
     state.selectedZiWeiBranch = null;
+    state.isEditingIntake = true;
     if (el.ichingResultBox) el.ichingResultBox.classList.add('hidden');
     if (el.btnClearHex) el.btnClearHex.classList.add('hidden');
     if (el.sharedViewBanner) el.sharedViewBanner.classList.add('hidden');
@@ -666,6 +737,8 @@
       const yearReport = Fortune.analyzeYear(chart, state.targetYear);
       state.currentChart = chart;
       state.currentYearReport = yearReport;
+      state.isEditingIntake = false;
+      renderProfileSummaryBar(chart, yearReport);
       renderAll(chart, yearReport);
       renderPersonASummary(chart);
       if (state.currentPair) {
@@ -677,6 +750,13 @@
       showToast('日期或参数有误：' + err.message);
       return false;
     }
+  }
+
+  function renderProfileSummaryBar(chart, yearReport) {
+    if (!el.summaryName || !chart) return;
+    el.summaryName.textContent = `${chart.input.name} · ${chart.genderLabel}`;
+    el.summaryPillars.textContent = chart.fourPillarsText;
+    el.summaryMeta.textContent = `${chart.lunarText} · 真太阳时 ${chart.tstInfo.tstTimeOnly} · 焦点 ${yearReport.year}年`;
   }
 
   function renderAll(chart, yearReport) {
@@ -1155,10 +1235,13 @@
   }
 
   function updateAttachedHexUI() {
+    if (el.aiFabBadge) {
+      el.aiFabBadge.classList.toggle('hidden', !(state.currentHexagram && state.currentHexagram.hex));
+    }
     if (!el.attachedHexBar) return;
     if (state.currentHexagram && state.currentHexagram.hex) {
       const h = state.currentHexagram.hex;
-      el.attachedHexText.textContent = `☯ 已挂载当下卦象：【${h.ben.name}】→ 变【${h.bian.name}】（${state.currentHexagram.syncTag}），下方提问将自动「八字 × 易经 × 道家」三位一体合参`;
+      el.attachedHexText.textContent = `☯ 已挂载当下卦象：【${h.ben.name}】→ 变【${h.bian.name}】（${state.currentHexagram.syncTag}），提问将自动四维合参`;
       el.attachedHexBar.classList.remove('hidden');
     } else {
       el.attachedHexBar.classList.add('hidden');
@@ -2056,7 +2139,6 @@
 
     state.isSendingAi = true;
     state.hasAskedOnce = true;
-    updateJourneyStepper();
     el.btnSendAi.classList.add('hidden');
     el.btnStopAi.classList.remove('hidden');
     el.inputAiQuestion.value = '';
@@ -2642,21 +2724,11 @@
   }
 
   function switchAppMode(mode) {
-    state.appMode = mode;
-    el.tabModeSingle.classList.toggle('active', mode === 'single');
-    el.tabModePair.classList.toggle('active', mode === 'pair');
-    el.singleView.classList.toggle('hidden', mode !== 'single');
-    el.pairView.classList.toggle('hidden', mode !== 'pair');
     if (mode === 'pair') {
-      renderPersonASummary(state.currentChart);
-      el.inputPairYear.value = state.targetYear;
-      if (state.currentPair) {
-        switchAiContext('pair');
-      }
-    } else if (state.currentChart) {
-      switchAiContext('single');
+      switchMainPage('pair');
+    } else {
+      switchMainPage(state.activePage === 'pair' ? 'dao' : state.activePage);
     }
-    updateVisibilityStates();
   }
 
   // ---------------- Canvas 生成柔和三色色卡个人海报 PNG（仅钴蓝 + 奶油 + 柔炭墨） ----------------
@@ -2798,7 +2870,7 @@
       }
     });
 
-    // 表单提交排盘（带沉浸式展开仪式感） & 一键清空
+    // 表单提交排盘（带沉浸式展开仪式感，自动折叠表单并进入第 1 幕：当日道家心法）
     el.form.addEventListener('submit', (e) => {
       e.preventDefault();
       const previewInput = readFormInput();
@@ -2807,50 +2879,70 @@
         showToast(errMsg);
         return;
       }
-      playRitualReveal(`按 ${previewInput.cityName} 校准真太阳时 · 同步推演道家心法、八字与紫微斗数…`, () => {
+      playRitualReveal(`按 ${previewInput.cityName} 校准真太阳时 · 推演道家心法、易经、八字与紫微…`, () => {
         if (runCalculation(false)) {
-          showToast('全部星图已展开 ☀ 可按顺序浏览道家心法、易经、八字与紫微');
-          const target = document.getElementById('secDaoFront') || el.resultRoot;
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          switchMainPage('dao');
+          switchBaziSubTab('core');
+          showToast('星图已展开 ☀ 按上方 5 个清晰页面逐幕探索吧');
         }
       });
     });
     el.btnResetSingle.addEventListener('click', resetSingleForm);
     el.btnResetPairB.addEventListener('click', resetPairFormB);
 
-    // 五步引导进度条点击平滑定位（1填信息 -> 2当日道家心法 -> 3易经64卦 -> 4八字命盘 -> 5紫微斗数）
-    if (el.journeyStepper) {
-      el.journeyStepper.addEventListener('click', (e) => {
-        const btn = e.target.closest('.journey-step[data-step]');
-        if (!btn) return;
-        const step = Number(btn.dataset.step);
-        if (step === 1) {
-          const inp = document.getElementById('secInput');
-          if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else if (step === 2) {
-          const dao = document.getElementById('secDaoFront');
-          if (dao) dao.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else if (step === 3) {
-          const ic = document.getElementById('secIChing');
-          if (ic) ic.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else if (step === 4) {
-          if (!state.currentChart) {
-            showToast('请先在第 1 步填入生辰信息，即可展开完整八字命盘 ☀');
-            el.inputYear.focus();
-            return;
-          }
-          const ch = document.getElementById('secChart');
-          if (ch) ch.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        } else if (step === 5) {
-          if (!state.currentChart) {
-            showToast('请先在第 1 步填入生辰信息，即可展开紫微斗数十二宫 ✦');
-            el.inputYear.focus();
-            return;
-          }
-          const zw = document.getElementById('secZiwei');
-          if (zw) zw.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+    if (el.btnEditProfile) {
+      el.btnEditProfile.addEventListener('click', () => {
+        state.isEditingIntake = true;
+        closeAiDrawer();
+        updateVisibilityStates();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
+    }
+    if (el.btnCancelEdit) {
+      el.btnCancelEdit.addEventListener('click', () => {
+        if (!state.currentChart) return;
+        state.isEditingIntake = false;
+        updateVisibilityStates();
+      });
+    }
+
+    // 主导航 5 大独立分页切换 & 每页底部“下一幕 →”引导按钮
+    if (el.primaryNav) {
+      el.primaryNav.addEventListener('click', (e) => {
+        const tab = e.target.closest('.primary-nav-tab[data-page]');
+        if (!tab) return;
+        switchMainPage(tab.dataset.page);
+      });
+    }
+    if (el.workspaceStage) {
+      el.workspaceStage.addEventListener('click', (e) => {
+        const nextBtn = e.target.closest('[data-goto-page]');
+        if (!nextBtn) return;
+        switchMainPage(nextBtn.dataset.gotoPage);
+      });
+    }
+
+    // 八字命盘内部 3 个清晰子页切换
+    if (el.baziSubTabs) {
+      el.baziSubTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('.bazi-subtab[data-bazisub]');
+        if (!tab) return;
+        switchBaziSubTab(tab.dataset.bazisub);
+      });
+    }
+    if (el.btnBaziAskAi) {
+      el.btnBaziAskAi.addEventListener('click', () => openAiDrawer('single'));
+    }
+
+    // 右下角悬浮 AI 按钮 & 侧滑抽屉开关
+    if (el.aiFab) {
+      el.aiFab.addEventListener('click', () => openAiDrawer(state.activePage === 'pair' && state.currentPair ? 'pair' : 'single'));
+    }
+    if (el.aiDrawerBackdrop) {
+      el.aiDrawerBackdrop.addEventListener('click', closeAiDrawer);
+    }
+    if (el.btnCloseAiDrawer) {
+      el.btnCloseAiDrawer.addEventListener('click', closeAiDrawer);
     }
 
     // 紫微斗数十二宫点选联动高亮三方四正
@@ -2867,8 +2959,8 @@
     if (el.daoFrontBody) {
       el.daoFrontBody.addEventListener('click', (e) => {
         if (e.target.closest('#btnFrontToInput')) {
-          const inp = document.getElementById('secInput');
-          if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          state.isEditingIntake = true;
+          updateVisibilityStates();
           el.inputYear.focus();
         } else if (e.target.closest('#btnFrontToAlmanac')) {
           const alm = document.getElementById('secAlmanac');
@@ -2877,48 +2969,15 @@
       });
     }
 
-    // 空白开屏 3 张情景引导卡点击：预设专题并平滑引导录入
-    if (el.singleEmptyState) {
-      el.singleEmptyState.addEventListener('click', (e) => {
-        const card = e.target.closest('[data-starter-topic]');
-        if (!card) return;
-        const t = card.dataset.starterTopic;
-        if (t === 'pair') {
-          switchAppMode('pair');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          showToast('已切到双人合盘 💞 先在个人盘填你的生辰，再填对方信息即可合看婚期');
-          return;
-        }
-        selectGuidedTopic(t, true);
-        const inp = document.getElementById('secInput');
-        if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        el.inputYear.focus();
-        showToast(`已锁定【${TOPIC_CONFIG[t].label}】专题，填好生辰马上为你拆解 ☀`);
-      });
-    }
-
-    // 结果页快捷章节导航
-    if (el.sectionQuickNav) {
-      el.sectionQuickNav.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-jump-sec]');
-        if (!btn) return;
-        el.sectionQuickNav.querySelectorAll('.sec-nav-pill').forEach((p) => p.classList.remove('active'));
-        btn.classList.add('active');
-        const target = document.getElementById(btn.dataset.jumpSec);
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    }
-
-    // 年度专项信号灯「带着信号去深问 →」
+    // 年度专项信号灯「带着信号去深问 →」直接呼出侧滑 AI 抽屉
     if (el.topicRadarGrid) {
       el.topicRadarGrid.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-ask-topic]');
         if (!btn) return;
         const topic = btn.dataset.askTopic;
-        if (state.aiContext !== 'single') switchAiContext('single');
         selectGuidedTopic(topic, true);
-        el.aiWorkbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        showToast(`已切至【${TOPIC_CONFIG[topic].label}】专题，选一下现实状态或直接点下方问题即可解答`);
+        openAiDrawer('single');
+        showToast(`已切至【${TOPIC_CONFIG[topic].label}】专题，选一下现状或直接点下方问题即可解答`);
       });
     }
 
@@ -2950,9 +3009,9 @@
 
     if (el.btnJumpPairFromAi) {
       el.btnJumpPairFromAi.addEventListener('click', () => {
-        switchAppMode('pair');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast('已切到双人向阳合盘 💞 填入对方生日即可同步核验双方婚期');
+        closeAiDrawer();
+        switchMainPage('pair');
+        showToast('已切到双人合盘 💞 填入对方生日即可同步核验双方婚期');
       });
     }
 
@@ -2975,14 +3034,15 @@
       showToast(`已切换至 ${state.currentChart.pillars.hour.text}时 对比查看`);
     });
 
-    // 大运卡片点击跳转年份
+    // 大运卡片点击跳转年份并切至“年度信号 & 12流月”子页
     el.dayunTrack.addEventListener('click', (e) => {
       const card = e.target.closest('[data-jump-year]');
       if (!card) return;
       const y = Number(card.dataset.jumpYear);
       el.inputTargetYear.value = y;
       runCalculation(true);
-      el.fortuneTitle.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      switchMainPage('bazi');
+      switchBaziSubTab('fortune');
     });
 
     // 流年快捷切换
@@ -3107,15 +3167,14 @@
           state.chartView = 'detail';
           el.inputTargetYear.value = dayObj.baziYear;
           runCalculation(true);
-          // 同步流月索引为当日所属节气月
           if (state.currentYearReport) {
             const mIdx = state.currentYearReport.months.findIndex((m) => m.branch === dayObj.monthGZ.branch);
             if (mIdx >= 0) state.selectedDetailMonthIdx = mIdx;
             renderDetailChart(state.currentChart, state.currentYearReport);
           }
-          const chartSec = document.getElementById('secChart');
-          if (chartSec) chartSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          showToast(`已将 ${parts[0]}.${parts[1]}.${parts[2]}（${dayObj.dayGZ.text}日）代入专业细盘联动 ☀`);
+          switchMainPage('bazi');
+          switchBaziSubTab('core');
+          showToast(`已将 ${parts[0]}.${parts[1]}.${parts[2]}（${dayObj.dayGZ.text}日）代入八字专业细盘联动 ☀`);
           return;
         }
 
@@ -3130,9 +3189,8 @@
             move: `我计划在公历 ${parts[0]}年${parts[1]}月${parts[2]}日（${dayObj.monthGZ.text}月 ${dayObj.dayGZ.text}日，${dayObj.jianChu}日）搬家、买房签约或处理大额资金，结合我的八字帮我把把关！`
           };
           const topicMap = { overall: 'general', marriage: 'marriage', career: 'career', move: 'wealth' };
-          if (state.aiContext !== 'single') switchAiContext('single');
           selectGuidedTopic(topicMap[state.almanacGoal] || 'general', false);
-          el.aiWorkbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          openAiDrawer('single');
           submitAiQuestion(goalAskMap[state.almanacGoal] || goalAskMap.overall);
         }
       });
@@ -3186,8 +3244,7 @@
         const askText = h.question
           ? `我刚静心起了一卦，得【${h.ben.name}】变【${h.bian.name}】，请结合我的八字和大运流年，用大白话和鲜明例子详细帮我解答：${h.question}`
           : `我刚静心起了一卦，得【${h.ben.name}】（第${h.movingLine}爻动）变【${h.bian.name}】，请结合我的八字与 ${state.currentYearReport.year} 年运势做「命卦合参」，用大白话和生活例子告诉我眼下该进还是该守？`;
-        if (state.aiContext !== 'single') switchAiContext('single');
-        el.aiWorkbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        openAiDrawer('single');
         submitAiQuestion(askText);
       });
     }
@@ -3245,13 +3302,12 @@
       saveJournals(journals);
     });
 
-    // 主功能模式切换 & AI 上下文切换
-    el.tabModeSingle.addEventListener('click', () => switchAppMode('single'));
-    el.tabModePair.addEventListener('click', () => switchAppMode('pair'));
+    // AI 上下文切换 & 修改甲方生辰
     el.btnAiCtxSingle.addEventListener('click', () => switchAiContext('single'));
     el.btnAiCtxPair.addEventListener('click', () => switchAiContext('pair'));
     el.btnEditPersonA.addEventListener('click', () => {
-      switchAppMode('single');
+      state.isEditingIntake = true;
+      updateVisibilityStates();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
@@ -3337,9 +3393,7 @@
     // 合盘英雄卡内部 CTA（深度解合盘 / 导出合盘分享卡）
     el.pairHeroCard.addEventListener('click', (e) => {
       if (e.target.closest('#btnAskAiPair')) {
-        switchAiContext('pair');
-        el.aiWorkbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        el.inputAiQuestion.focus();
+        openAiDrawer('pair');
       } else if (e.target.closest('#btnExportPairCard')) {
         if (!state.currentPair) return;
         drawPairShareCard(state.currentPair);
@@ -3454,7 +3508,6 @@
       }
       copyText(el.aiPromptPreview.textContent);
     };
-    el.btnCopyPromptTop.addEventListener('click', handleCopy);
     el.btnCopyPrompt.addEventListener('click', handleCopy);
 
     // 保存与切换档案
@@ -3499,8 +3552,11 @@
       el.inputLon.value = p.longitude;
       state.tzMeridian = p.tzMeridian || 120;
       el.inputUseTST.checked = p.useTrueSolarTime !== false;
-      runCalculation(false);
-      showToast(`已载入档案「${p.name}」`);
+      if (runCalculation(false)) {
+        switchMainPage('dao');
+        switchBaziSubTab('core');
+        showToast(`已载入档案「${p.name}」`);
+      }
     });
 
     // 邀请码本地记忆
@@ -3648,6 +3704,7 @@
 
     el.btnShareLink.addEventListener('click', openShareResultModal);
     if (el.btnQuickShareResult) el.btnQuickShareResult.addEventListener('click', openShareResultModal);
+    if (el.btnZiweiShare) el.btnZiweiShare.addEventListener('click', openShareResultModal);
     if (el.inputShareNick) el.inputShareNick.addEventListener('input', refreshShareModalOutputs);
     if (el.chkShareIncludeHex) el.chkShareIncludeHex.addEventListener('change', refreshShareModalOutputs);
     if (el.btnCopyResultUrl) {
@@ -3686,9 +3743,7 @@
       el.btnTryMyOwn.addEventListener('click', () => {
         try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
         resetSingleForm();
-        switchAppMode('single');
-        const inp = document.getElementById('secInput');
-        if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         el.inputYear.focus();
         showToast('已切换为全新空白页，填上你的生辰测测吧 ☀');
       });
@@ -3839,6 +3894,9 @@
         if (data.py) el.inputPairYear.value = data.py;
         switchAppMode('pair');
         runPairCalculation(true);
+      } else if (state.currentChart) {
+        switchMainPage('dao');
+        switchBaziSubTab('core');
       }
 
       if (el.sharedViewBanner) {
