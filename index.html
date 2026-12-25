@@ -7,11 +7,27 @@
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
-  <!-- 背景阳光光晕层 -->
+  <!-- 轻柔慢呼吸光晕层（仅低饱和奶油与雾蓝，柔和护眼） -->
   <div class="sun-backdrop" aria-hidden="true">
     <div class="sun-orb sun-orb-1"></div>
     <div class="sun-orb sun-orb-2"></div>
-    <div class="sun-orb sun-orb-3"></div>
+  </div>
+
+  <!-- 星图展开仪式过渡层（点击排盘时轻柔浮现 0.5 秒） -->
+  <div id="ritualOverlay" class="ritual-overlay hidden" aria-hidden="true">
+    <div class="ritual-card">
+      <div class="ritual-eyes">
+        <svg viewBox="0 0 80 60" width="64" height="48" fill="none">
+          <rect width="80" height="60" rx="16" fill="#1668B2" />
+          <circle cx="25" cy="31" r="15" fill="#FAF2E3" />
+          <circle cx="55" cy="31" r="15" fill="#FAF2E3" />
+          <circle cx="30" cy="26" r="6" fill="#202630" />
+          <circle cx="60" cy="26" r="6" fill="#202630" />
+        </svg>
+      </div>
+      <strong>正在为你点亮向阳星图</strong>
+      <p id="ritualSubtext">校准出生地真太阳时 · 推演节气与年度专项信号…</p>
+    </div>
   </div>
 
   <!-- 顶栏 -->
@@ -48,31 +64,40 @@
   </header>
 
   <main class="container main-content">
-    <!-- 好友内测欢迎引导条（可一键关闭） -->
-    <div id="welcomeNotice" class="welcome-notice">
-      <div class="welcome-notice-text">
-        <strong>欢迎体验「向阳历」测试版</strong>
-        在下方填入你的出生年月日时与出生地（支持全国 3,251 个县区真太阳时），即可生成专属命盘、年度流月曲线、双人合盘与 AI 深度解答（生辰仅保存在你的本地浏览器）。
-      </div>
-      <button type="button" class="welcome-close" id="btnCloseNotice" aria-label="关闭提示">知道了</button>
-    </div>
-
     <!-- 主功能模式切换：个人命盘 / 双人合盘 -->
     <nav class="mode-tabs" aria-label="主功能切换">
       <button type="button" class="mode-tab active" data-mode="single" id="tabModeSingle">
         <span>☀ 个人命盘与流年</span>
-        <small>精准排盘 · 换运日历</small>
+        <small>精准排盘 · 换运日历 · 专项深问</small>
       </button>
       <button type="button" class="mode-tab" data-mode="pair" id="tabModePair">
         <span>💞 双人向阳合盘</span>
-        <small>伴侣 · 合伙 · 挚友</small>
+        <small>婚期同频 · 事业合伙 · 挚友</small>
+      </button>
+    </nav>
+
+    <!-- 三步引导式旅程进度条 -->
+    <nav id="journeyStepper" class="journey-stepper" aria-label="探索进度引导">
+      <button type="button" class="journey-step is-active" data-step="1">
+        <span class="step-num">1</span>
+        <span class="step-label">录入生辰<small>真太阳时校准</small></span>
+      </button>
+      <span class="journey-line" aria-hidden="true"></span>
+      <button type="button" class="journey-step" data-step="2">
+        <span class="step-num">2</span>
+        <span class="step-label">展开星图<small>看懂年度信号</small></span>
+      </button>
+      <span class="journey-line" aria-hidden="true"></span>
+      <button type="button" class="journey-step" data-step="3">
+        <span class="step-num">3</span>
+        <span class="step-label">专项深问<small>定制现实解答</small></span>
       </button>
     </nav>
 
     <!-- ================= 视图 A：个人命盘 ================= -->
     <div id="singleView" class="view-stack">
     <!-- 输入表单卡 -->
-    <section class="card input-card">
+    <section class="card input-card" id="secInput">
       <div class="card-head">
         <div>
           <span class="pill pill-sun">Step 1 · 出生信息</span>
@@ -169,9 +194,9 @@
       </form>
     </section>
 
-    <!-- 个人盘空状态引导卡（未填写生辰时展示） -->
+    <!-- 个人盘沉浸式空状态启程引导卡（未填写生辰时展示） -->
     <section id="singleEmptyState" class="card empty-state-card">
-      <div class="empty-mascot" aria-hidden="true">
+      <div class="empty-mascot breathing-mascot" aria-hidden="true">
         <svg viewBox="0 0 120 90" width="96" height="72" fill="none">
           <rect width="120" height="90" rx="22" fill="#1668B2" />
           <circle cx="38" cy="46" r="22" fill="#FAF2E3" />
@@ -180,13 +205,32 @@
           <circle cx="89" cy="40" r="9" fill="#202630" />
         </svg>
       </div>
-      <h3>填好上方出生信息，点亮你的专属星图</h3>
-      <p>支持 1901–2100 精准农历/公历互转、全国 3,251 个县区真太阳时校准、临界时辰双盘对比、年度 12 流月曲线与 AI 深度解答。</p>
+      <span class="empty-kicker">SOLARBAZI · 沉浸式节气星图与决策指南</span>
+      <h3>每一段重要抉择，都值得被温柔照亮</h3>
+      <p>只需 15 秒在上方填入生辰与出生地，我们会按全国 3,251 县区经度校准真太阳时，为你展开本命星图、红鸾/驿马等年度专项信号，并针对你的具体现实问题一对一拆解。</p>
+      <div class="starter-prompts-head">点一个你此刻最想问的问题，填完生辰即刻直达解答：</div>
+      <div class="starter-grid">
+        <button type="button" class="starter-card" data-starter-topic="marriage">
+          <span class="starter-tag">💍 感情婚期</span>
+          <strong>“2027 年我能不能结婚？哪几个月最顺？”</strong>
+          <small>自动核验红鸾天喜、夫妻宫与动婚窗口</small>
+        </button>
+        <button type="button" class="starter-card" data-starter-topic="career">
+          <span class="starter-tag">💼 事业转型</span>
+          <strong>“今年适合跳槽换赛道，还是先稳住？”</strong>
+          <small>结合换运节点、驿马星与 12 流月走势</small>
+        </button>
+        <button type="button" class="starter-card" data-starter-topic="pair">
+          <span class="starter-tag">💞 双人合盘</span>
+          <strong>“我和 TA 合拍吗？两人婚期同频吗？”</strong>
+          <small>进入双人合盘，看五行滋养与同频曲线</small>
+        </button>
+      </div>
       <div class="empty-chips">
-        <span>精准真太阳时</span>
-        <span>临界时辰提醒</span>
-        <span>12 流月能量曲线</span>
-        <span>本地隐私零上传</span>
+        <span>3,251 县区真太阳时</span>
+        <span>临界时辰双盘校对</span>
+        <span>专项星曜预计算</span>
+        <span>生辰仅存本地浏览器</span>
       </div>
     </section>
 
@@ -195,8 +239,17 @@
 
     <!-- 结果主区域（默认隐藏，填写后展示） -->
     <div id="resultRoot" class="result-stack hidden">
+      <!-- 沉浸式快捷章节导航胶囊 -->
+      <div id="sectionQuickNav" class="section-quick-nav" aria-label="命盘章节快捷定位">
+        <button type="button" class="sec-nav-pill active" data-jump-sec="secChart">四柱星图</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secTopicRadar">年度专项信号</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secDayun">十年大运</button>
+        <button type="button" class="sec-nav-pill" data-jump-sec="secFortune">12 流月日历</button>
+        <button type="button" class="sec-nav-pill is-highlight" data-jump-sec="aiWorkbench">✨ 带着问题去深问 →</button>
+      </div>
+
       <!-- 1. 四柱命盘卡 -->
-      <section class="card chart-card">
+      <section class="card chart-card reveal-section" id="secChart">
         <div class="card-head">
           <div>
             <span class="pill pill-coral">四柱命盘 · 东方星图</span>
@@ -208,6 +261,18 @@
         <div class="pillars-grid" id="pillarsGrid"></div>
 
         <div class="calendar-meta-strip" id="calendarMetaStrip"></div>
+      </section>
+
+      <!-- 1.5 年度专项信号灯（一眼看清婚期红鸾 / 事业驿马 / 财富 / 贵人，点击直达深问） -->
+      <section class="card topic-radar-card reveal-section" id="secTopicRadar">
+        <div class="card-head compact">
+          <div>
+            <span class="pill pill-sun">年度专项信号灯 · 预计算核心指标</span>
+            <h3 class="card-title sm" id="topicRadarTitle">2027 年婚运、事业、财运与贵人核心风向</h3>
+          </div>
+          <span class="strength-chip" id="topicRadarYearBadge">已同步注入 AI 引擎</span>
+        </div>
+        <div class="topic-radar-grid" id="topicRadarGrid"></div>
       </section>
 
       <!-- 2. 五行能量 & 格局喜忌 & 刑冲合害 -->
@@ -248,7 +313,7 @@
       </section>
 
       <!-- 4. 十年大运时间轴 -->
-      <section class="card">
+      <section class="card reveal-section" id="secDayun">
         <div class="card-head compact">
           <div>
             <span class="pill pill-sky">大运长河</span>
@@ -260,7 +325,7 @@
       </section>
 
       <!-- 5. 年度 & 12流月向阳能量日历（核心模块） -->
-      <section class="card fortune-card">
+      <section class="card fortune-card reveal-section" id="secFortune">
         <div class="card-head">
           <div>
             <span class="pill pill-coral">向阳运势日历</span>
@@ -561,7 +626,32 @@
           <input id="inputAccessCode" type="text" placeholder="输入站长给的测试邀请码" />
         </div>
 
-        <!-- 快捷提问胶囊 -->
+        <!-- 引导式专项咨询面板：选专题 + 补一句现实背景（选填，答得更准） -->
+        <div class="guided-ask-panel" id="guidedAskPanel">
+          <div class="guided-row">
+            <span class="guided-step-tag">① 选择想问的专题</span>
+            <div class="topic-tabs" id="topicTabs" role="tablist" aria-label="专项咨询主题">
+              <button type="button" class="topic-tab active" data-topic="marriage">💍 感情婚姻</button>
+              <button type="button" class="topic-tab" data-topic="career">💼 事业跳槽</button>
+              <button type="button" class="topic-tab" data-topic="wealth">💰 财运置业</button>
+              <button type="button" class="topic-tab" data-topic="general">🌱 综合流年</button>
+            </div>
+          </div>
+
+          <div class="guided-row reality-row" id="realityContextWrap">
+            <span class="guided-step-tag">② 你的现状（选填，答得更准）</span>
+            <div class="reality-options" id="realityOptions"></div>
+            <button type="button" class="btn-link pair-jump-btn" id="btnJumpPairFromAi">💞 顺手去双人合盘核对对方婚期 →</button>
+          </div>
+        </div>
+
+        <!-- 温和的 DeepSeek 深度推理引导条（未连大模型时展示） -->
+        <div id="llmGentleHint" class="llm-gentle-hint">
+          <span>☀ 当前已开启<strong>免费专项顾问</strong>（已预计算红鸾/夫妻宫/驿马/12流月）；粘贴 DeepSeek Key 可开启无限多轮深度推理。</span>
+          <button type="button" class="btn-link" id="btnQuickDeepSeek">一键填入 DeepSeek-R1 →</button>
+        </div>
+
+        <!-- 快捷提问胶囊（随专题与现状动态变化） -->
         <div class="quick-ask-row" id="quickAskRow"></div>
 
         <!-- 对话消息流 -->

@@ -23,10 +23,88 @@
     gemini: { label: 'Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.5-flash' }
   };
 
+  const TOPIC_CONFIG = {
+    marriage: {
+      id: 'marriage',
+      label: '感情婚姻',
+      realityOptions: ['目前单身', '暧昧 / 刚接触', '恋爱中', '已在谈婚论嫁', '已婚磨合'],
+      buildChips: (y, reality) => {
+        if (/单身/.test(reality)) {
+          return [
+            `我目前单身，${y}年脱单或遇到正缘的概率大吗？哪几个月机会最高？`,
+            `${y}年我的红鸾/桃花位在哪里？更容易通过什么场景遇到合适对象？`,
+            `从我原局夫妻宫看，我适合找什么性格与年龄特征的伴侣？`,
+            `${y}年感情上有哪些容易踩坑的月份？`
+          ];
+        }
+        if (/谈婚论嫁|恋爱/.test(reality)) {
+          return [
+            `我现在${reality}，${y}年能不能结婚？最适合哪几个月订婚或领证？`,
+            `${y}年谈婚论嫁过程里最容易因为什么细节起摩擦，怎么提前化解？`,
+            `我原局夫妻宫和流年互动看，什么时候见家长、定大事最顺？`,
+            `结合我的大运节奏，${y}年结婚还是等下一年更稳妥？`
+          ];
+        }
+        if (/已婚/.test(reality)) {
+          return [
+            `我目前已婚，${y}年亲密关系和家庭沟通最需要注意哪几个月？`,
+            `${y}年感情容易因为现实琐事或金钱压力起摩擦吗？怎么降温？`,
+            `这一年家里有添丁、买房或共同大规划的好窗口吗？`,
+            `怎么借我的喜用神改善伴侣之间的相处氛围？`
+          ];
+        }
+        return [
+          `我${y}年能不能结婚？最适合哪几个月定下来？`,
+          `${y}年我的红鸾天喜和桃花窗口分别在哪几个公历月？`,
+          `我感情上反复卡住或容易内耗的根源是什么？`,
+          `${y}年感情最容易吵架或变动的避坑月份是哪几个？`
+        ];
+      }
+    },
+    career: {
+      id: 'career',
+      label: '事业跳槽',
+      realityOptions: ['在职观望', '准备跳槽', '想创业 / 做副业', '求职面试中', '考公 / 考证进修'],
+      buildChips: (y, reality) => [
+        `我目前${reality || '在考虑职业方向'}，${y}年适合跳槽换赛道，还是先稳住深耕？`,
+        `${y}年哪几个月最适合面试、谈薪、晋升或启动新项目？`,
+        `结合我的格局和喜用神，我最容易做大、变现顺的赛道方向是什么？`,
+        `${y}年职场最容易踩坑或与上级起冲突的是哪几个月？`
+      ]
+    },
+    wealth: {
+      id: 'wealth',
+      label: '财运置业',
+      realityOptions: ['想提升主业/副业收入', '考虑买房 / 大额置业', '关注投资理财风险', '准备合伙谈分账'],
+      buildChips: (y, reality) => [
+        `我目前${reality || '重点关注财务规划'}，${y}年整体财运和现金流怎么样？`,
+        `${y}年适合买房、大额支出或做重资产配置吗？最佳窗口在哪几个月？`,
+        `从我原局财星结构看，靠专业溢价、副业还是合作赚钱更稳？`,
+        `${y}年哪几个月最容易破财或陷入资金拉扯，需要严防？`
+      ]
+    },
+    general: {
+      id: 'general',
+      label: '综合流年',
+      realityOptions: ['想看全年整体节奏', '正处迷茫转折期', '想重点查某几个月'],
+      buildChips: (y, reality, report) => [
+        report && report.isSwitchYear
+          ? `${y}年正逢十年换大运，换运前后半年我最该提前做哪 3 件事？`
+          : `${y}年全年最重要的 2 个机会窗口和 2 个避坑月分别是什么？`,
+        `结合我的喜用神，日常怎么调整作息、环境和人际能最快提运？`,
+        `我近三年的大运与流年走势里，哪一年是最值得全力冲刺的高峰？`,
+        `${y}年我的身心健康与情绪压力最该在几月重点养护？`
+      ]
+    }
+  };
+
   // 应用状态
   const state = {
     appMode: 'single',       // 'single' | 'pair'
     aiContext: 'single',     // 'single' | 'pair'
+    activeTopic: 'marriage', // 'marriage' | 'career' | 'wealth' | 'general'
+    realityStatus: '',       // 用户勾选的现实状态
+    hasAskedOnce: false,
     calendarType: 'lunar',
     tzMeridian: 120,
     overrideHourBranch: null,
@@ -60,6 +138,20 @@
     pairEmptyState: $('pairEmptyState'),
     pairResultRoot: $('pairResultRoot'),
     btnResetPairB: $('btnResetPairB'),
+    journeyStepper: $('journeyStepper'),
+    ritualOverlay: $('ritualOverlay'),
+    ritualSubtext: $('ritualSubtext'),
+    sectionQuickNav: $('sectionQuickNav'),
+    topicRadarTitle: $('topicRadarTitle'),
+    topicRadarYearBadge: $('topicRadarYearBadge'),
+    topicRadarGrid: $('topicRadarGrid'),
+    guidedAskPanel: $('guidedAskPanel'),
+    topicTabs: $('topicTabs'),
+    realityContextWrap: $('realityContextWrap'),
+    realityOptions: $('realityOptions'),
+    btnJumpPairFromAi: $('btnJumpPairFromAi'),
+    llmGentleHint: $('llmGentleHint'),
+    btnQuickDeepSeek: $('btnQuickDeepSeek'),
     form: $('baziForm'),
     btnCalLunar: $('btnCalLunar'),
     btnCalSolar: $('btnCalSolar'),
@@ -394,6 +486,19 @@
     return '';
   }
 
+  function updateJourneyStepper() {
+    if (!el.journeyStepper) return;
+    const hasChart = state.appMode === 'pair'
+      ? Boolean(state.currentPair)
+      : Boolean(state.currentChart && state.currentYearReport);
+    const activeStep = !hasChart ? 1 : (state.hasAskedOnce ? 3 : 2);
+    el.journeyStepper.querySelectorAll('.journey-step').forEach((btn) => {
+      const s = Number(btn.dataset.step);
+      btn.classList.toggle('is-active', s === activeStep);
+      btn.classList.toggle('is-done', s < activeStep);
+    });
+  }
+
   function updateVisibilityStates() {
     const hasSingle = Boolean(state.currentChart && state.currentYearReport);
     const hasPair = Boolean(state.currentPair);
@@ -409,6 +514,22 @@
 
     const showAi = (state.appMode === 'single' && hasSingle) || (state.appMode === 'pair' && hasPair);
     el.aiWorkbench.classList.toggle('hidden', !showAi);
+    updateJourneyStepper();
+  }
+
+  function playRitualReveal(subText, onDone) {
+    if (!el.ritualOverlay) {
+      if (onDone) onDone();
+      return;
+    }
+    if (el.ritualSubtext && subText) {
+      el.ritualSubtext.textContent = subText;
+    }
+    el.ritualOverlay.classList.remove('hidden');
+    setTimeout(() => {
+      el.ritualOverlay.classList.add('hidden');
+      if (onDone) onDone();
+    }, 480);
   }
 
   function resetSingleForm() {
@@ -426,6 +547,8 @@
     state.currentYearReport = null;
     state.currentPair = null;
     state.chatHistory = [];
+    state.hasAskedOnce = false;
+    state.realityStatus = '';
     updateLeapControl();
     renderPersonASummary(null);
     updateVisibilityStates();
@@ -481,11 +604,85 @@
   function renderAll(chart, yearReport) {
     renderBoundaryBanner(chart);
     renderFourPillars(chart);
+    renderTopicRadar(chart, yearReport);
     renderElementsAndRelations(chart);
     renderInsights(chart);
     renderDayun(chart, yearReport);
     renderFortune(chart, yearReport);
     renderAIPrompt(chart, yearReport);
+  }
+
+  function renderTopicRadar(chart, yearReport) {
+    if (!el.topicRadarGrid) return;
+    const ts = yearReport.topicSignals || Fortune.computeTopicSignals(chart, yearReport);
+    const y = yearReport.year;
+    el.topicRadarTitle.textContent = `${y} ${yearReport.ganZhi}年 · 婚运、事业、财运与贵人核心信号`;
+    el.topicRadarYearBadge.textContent = `红鸾【${ts.stars.hongLuanText}】· 天喜【${ts.stars.tianXiText}】· 驿马【${ts.stars.yiMaText}】`;
+
+    const loveWin = ts.marriage.bestMonths.slice(0, 2).map((m) => `${m.lunarName}(${m.solarRange})`).join('、');
+    const careerHint = ts.career.signals[0] || '';
+    const yiMaStr = ts.career.yiMaMonths.length ? `驿马变动月：${ts.career.yiMaMonths.slice(0, 2).join('、')}` : `驿马星落【${ts.stars.yiMaText}】`;
+    const wealthHint = ts.wealth.signals[1] || ts.wealth.signals[0] || '';
+    const nobleStr = ts.noble.guiRenMonths.length
+      ? `天乙贵人月：${ts.noble.guiRenMonths.slice(0, 2).join('、')}`
+      : `天乙贵人落【${ts.stars.guiRenText}】`;
+    const wcStr = ts.noble.wenChangMonths.length
+      ? `；文昌考证月：${ts.noble.wenChangMonths[0]}`
+      : `；文昌星落【${ts.stars.wenChangText}】`;
+
+    const tiles = [
+      {
+        topic: 'marriage',
+        featured: true,
+        title: '💍 感情与婚运',
+        badge: `动婚 ${ts.marriage.score} 分`,
+        stars: `红鸾${ts.stars.hongLuanText} · 天喜${ts.stars.tianXiText} · 桃花${ts.stars.peachText}`,
+        desc: `${ts.marriage.verdict} 高光窗口：${loveWin}。`,
+        cta: `深问 ${y} 年婚运 →`
+      },
+      {
+        topic: 'career',
+        featured: false,
+        title: '💼 事业与转型',
+        badge: yearReport.isSwitchYear ? '换运破局年' : `${yearReport.eval.tenGod}主线`,
+        stars: yiMaStr,
+        desc: careerHint,
+        cta: '深问跳槽与赛道 →'
+      },
+      {
+        topic: 'wealth',
+        featured: false,
+        title: '💰 财富与置业',
+        badge: ts.wealth.isWealthYear ? '财星显动' : '稳健筑基',
+        stars: `原局财星占比 ${ts.wealth.pct}%`,
+        desc: wealthHint,
+        cta: '深问财运与买房 →'
+      },
+      {
+        topic: 'general',
+        featured: false,
+        title: '✦ 贵人与学业',
+        badge: `全年 ${yearReport.eval.score} 分`,
+        stars: `贵人${ts.stars.guiRenText} · 文昌${ts.stars.wenChangText}`,
+        desc: `${nobleStr}${wcStr}，遇关键节点善借外力事半功倍。`,
+        cta: '深问全年提运 →'
+      }
+    ];
+
+    el.topicRadarGrid.innerHTML = tiles
+      .map(
+        (t) => `
+        <div class="radar-tile ${t.featured ? 'is-featured' : ''}">
+          <div class="radar-tile-head">
+            <span class="radar-tile-title">${t.title}</span>
+            <span class="radar-score-pill">${t.badge}</span>
+          </div>
+          <div class="radar-tile-stars">${t.stars}</div>
+          <p class="radar-tile-desc">${t.desc}</p>
+          <button type="button" class="radar-tile-action" data-ask-topic="${t.topic}">${t.cta}</button>
+        </div>`
+      )
+      .join('');
   }
 
   function renderBoundaryBanner(chart) {
@@ -864,14 +1061,17 @@
       el.aiModeBadge.textContent = `✨ 自定义大模型：${cfg.model}`;
       el.aiModeBadge.classList.add('is-llm');
       el.accessCodeBar.classList.add('hidden');
+      if (el.llmGentleHint) el.llmGentleHint.classList.add('hidden');
     } else if (state.hostedAi.enabled) {
       el.aiModeBadge.textContent = `✨ 向阳 AI 已就绪（${state.hostedAi.defaultModel} · 免配置）`;
       el.aiModeBadge.classList.add('is-llm');
       el.accessCodeBar.classList.toggle('hidden', !state.hostedAi.needCode);
+      if (el.llmGentleHint) el.llmGentleHint.classList.add('hidden');
     } else {
-      el.aiModeBadge.textContent = '☀ 内置向阳顾问（免费离线）';
+      el.aiModeBadge.textContent = '☀ 内置专项顾问（免费离线）';
       el.aiModeBadge.classList.remove('is-llm');
       el.accessCodeBar.classList.add('hidden');
+      if (el.llmGentleHint) el.llmGentleHint.classList.remove('hidden');
     }
   }
 
@@ -954,14 +1154,68 @@
     return html;
   }
 
+  function getActiveTopicContext() {
+    const tCfg = TOPIC_CONFIG[state.activeTopic] || TOPIC_CONFIG.marriage;
+    return {
+      topicId: tCfg.id,
+      topicLabel: tCfg.label,
+      realityStatus: state.realityStatus || ''
+    };
+  }
+
+  function renderGuidedTopicPanel() {
+    if (!el.topicTabs || !el.realityOptions) return;
+    const isPair = state.aiContext === 'pair' && Boolean(state.currentPair);
+    if (el.guidedAskPanel) {
+      el.guidedAskPanel.classList.toggle('is-pair-ctx', isPair);
+    }
+    el.topicTabs.querySelectorAll('.topic-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.topic === state.activeTopic);
+    });
+
+    if (isPair) {
+      const pairStatusByScene = {
+        love: ['刚认识 / 暧昧期', '稳定恋爱中', '已在谈婚论嫁', '已婚伴侣'],
+        business: ['筹备合伙考察中', '已合伙起步', '合作遇分歧磨合'],
+        friend: ['日常挚友', '家人亲友', '职场搭档']
+      };
+      const opts = pairStatusByScene[state.currentPair.scene.id] || pairStatusByScene.love;
+      el.realityOptions.innerHTML = opts
+        .map((opt) => `<button type="button" class="reality-chip ${state.realityStatus === opt ? 'active' : ''}" data-reality="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`)
+        .join('');
+      if (el.btnJumpPairFromAi) el.btnJumpPairFromAi.classList.add('hidden');
+      return;
+    }
+
+    const tCfg = TOPIC_CONFIG[state.activeTopic] || TOPIC_CONFIG.marriage;
+    el.realityOptions.innerHTML = tCfg.realityOptions
+      .map((opt) => `<button type="button" class="reality-chip ${state.realityStatus === opt ? 'active' : ''}" data-reality="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`)
+      .join('');
+    if (el.btnJumpPairFromAi) {
+      el.btnJumpPairFromAi.classList.toggle('hidden', state.activeTopic !== 'marriage');
+    }
+  }
+
+  function selectGuidedTopic(topicId, resetReality) {
+    if (!TOPIC_CONFIG[topicId]) return;
+    state.activeTopic = topicId;
+    if (resetReality) state.realityStatus = '';
+    renderGuidedTopicPanel();
+    if (state.currentYearReport) {
+      renderQuickAskChips(state.currentYearReport);
+      refreshPromptPreview(el.inputAiQuestion.value);
+    }
+  }
+
   function renderQuickAskChips(report) {
+    renderGuidedTopicPanel();
     if (state.aiContext === 'pair' && state.currentPair) {
       const p = state.currentPair;
       const y = p.year;
       const chipsByScene = {
         love: [
+          `我们俩${y}年能不能结婚？哪几个月最适合见家长、订婚或领证？`,
           `我们俩感情最容易卡在哪里，吵架时怎么快速化解？`,
-          `${y}年哪几个月最适合见家长、订婚或领证？`,
           `我们之间谁付出更多？怎么相处能让感情越处越甜？`,
           `双方的消费观和原生家庭观念合拍吗？`
         ],
@@ -986,13 +1240,8 @@
     }
 
     const y = report.year;
-    const chips = [
-      `${y}年适合跳槽、转行还是边上班边做副业？`,
-      `${y}年感情和亲密关系最容易卡在什么地方？`,
-      `全年哪几个月适合大胆推进，哪几个月必须稳守？`,
-      `结合我的喜用神，日常怎么调整状态和财运最有效？`,
-      report.isSwitchYear ? `${y}年换大运前后半年，我应该提前做哪3件准备？` : `${y}年下半年重点该抓住什么机会？`
-    ];
+    const tCfg = TOPIC_CONFIG[state.activeTopic] || TOPIC_CONFIG.marriage;
+    const chips = tCfg.buildChips(y, state.realityStatus, report);
     el.quickAskRow.innerHTML = chips
       .map((q) => `<button type="button" class="quick-chip" data-quick-q="${escapeHtml(q)}">${escapeHtml(q)}</button>`)
       .join('');
@@ -1067,10 +1316,11 @@
   }
 
   function refreshPromptPreview(q) {
+    const topicCtx = getActiveTopicContext();
     if (state.aiContext === 'pair' && state.currentPair) {
-      el.aiPromptPreview.textContent = Synastry.buildPairSystemPrompt(state.currentPair) + (q ? `\n\n【用户提问】\n${q}` : '');
+      el.aiPromptPreview.textContent = Synastry.buildPairSystemPrompt(state.currentPair, topicCtx) + (q ? `\n\n【用户提问】\n${q}` : '');
     } else if (state.currentChart && state.currentYearReport) {
-      el.aiPromptPreview.textContent = Fortune.buildAIPrompt(state.currentChart, state.currentYearReport, q);
+      el.aiPromptPreview.textContent = Fortune.buildAIPrompt(state.currentChart, state.currentYearReport, q, topicCtx);
     }
   }
 
@@ -1184,6 +1434,8 @@
     if (!q || !state.currentChart || !state.currentYearReport || state.isSendingAi) return;
 
     state.isSendingAi = true;
+    state.hasAskedOnce = true;
+    updateJourneyStepper();
     el.btnSendAi.classList.add('hidden');
     el.btnStopAi.classList.remove('hidden');
     el.inputAiQuestion.value = '';
@@ -1191,7 +1443,11 @@
     // 同步更新结构化 Prompt 抽屉
     refreshPromptPreview(q);
 
-    state.chatHistory.push({ role: 'user', content: q });
+    const topicCtx = getActiveTopicContext();
+    const displayQ = (topicCtx.realityStatus && !q.includes(topicCtx.realityStatus))
+      ? `【${topicCtx.realityStatus}】${q}`
+      : q;
+    state.chatHistory.push({ role: 'user', content: displayQ });
     const cfg = loadAiConfig();
     const hasCustomKey = Boolean(cfg.apiKey && cfg.baseUrl && cfg.model);
     const useHostedServer = !hasCustomKey && state.hostedAi.enabled;
@@ -1202,7 +1458,7 @@
     const thinkingIdx = state.chatHistory.length;
     state.chatHistory.push({
       role: 'assistant',
-      source: useExternalLLM ? `✨ ${activeModel}${isPairCtx ? ' · 合盘' : ''}` : (isPairCtx ? '💞 内置合盘顾问' : '☀ 内置向阳顾问'),
+      source: useExternalLLM ? `✨ ${activeModel}${isPairCtx ? ' · 合盘' : ''}` : (isPairCtx ? '💞 内置合盘顾问' : '☀ 内置专项顾问'),
       content: '',
       reasoning: '',
       streaming: true
@@ -1215,8 +1471,8 @@
     try {
       if (useExternalLLM) {
         const systemPrompt = isPairCtx
-          ? Synastry.buildPairSystemPrompt(state.currentPair)
-          : Fortune.buildSystemPrompt(state.currentChart, state.currentYearReport);
+          ? Synastry.buildPairSystemPrompt(state.currentPair, topicCtx)
+          : Fortune.buildSystemPrompt(state.currentChart, state.currentYearReport, topicCtx);
         // 携带最近 8 条真实多轮对话（跳过索引0欢迎语）
         const recentMsgs = state.chatHistory
           .slice(1, thinkingIdx)
@@ -1260,10 +1516,10 @@
         await new Promise((r) => setTimeout(r, 200));
         state.chatHistory[thinkingIdx] = {
           role: 'assistant',
-          source: isPairCtx ? '💞 内置合盘顾问（未配置大模型 Key）' : '☀ 内置向阳顾问（未配置大模型 Key）',
+          source: isPairCtx ? '💞 内置合盘顾问（未配置大模型 Key）' : '☀ 内置专项顾问（免费版）',
           content: isPairCtx
-            ? Synastry.answerPairLocally(state.currentPair, q)
-            : Fortune.answerQuestionLocally(state.currentChart, state.currentYearReport, q),
+            ? Synastry.answerPairLocally(state.currentPair, q, topicCtx)
+            : Fortune.answerQuestionLocally(state.currentChart, state.currentYearReport, q, topicCtx),
           streaming: false
         };
       }
@@ -1275,12 +1531,12 @@
         }
       } else {
         const fallbackAnswer = isPairCtx
-          ? Synastry.answerPairLocally(state.currentPair, q)
-          : Fortune.answerQuestionLocally(state.currentChart, state.currentYearReport, q);
+          ? Synastry.answerPairLocally(state.currentPair, q, topicCtx)
+          : Fortune.answerQuestionLocally(state.currentChart, state.currentYearReport, q, topicCtx);
         state.chatHistory[thinkingIdx] = {
           role: 'assistant',
-          source: '☀ 内置顾问（连接异常已兜底）',
-          content: `> 连接大模型失败：**${err.message}**。\n> 常见排查：① 确认 API Key 未多复制空格且账户有余额；② 若直接双击 HTML 遇浏览器跨域拦截，请双击项目文件夹里的 **\`启动向阳历.bat\`** 打开即可彻底解决。\n\n以下先由内置顾问为你提供基础参考：\n\n${fallbackAnswer}`,
+          source: '☀ 内置专项顾问（连接异常已兜底）',
+          content: `> 连接大模型失败：**${err.message}**。\n> 常见排查：① 确认 API Key 未多复制空格且账户有余额；② 若在本地双击 HTML 遇浏览器跨域拦截，打开在线版或双击 \`启动向阳历.bat\` 即可解决。\n\n以下先由内置专项顾问为你提供参考：\n\n${fallbackAnswer}`,
           streaming: false
         };
       }
@@ -1911,15 +2167,143 @@
       }
     });
 
-    // 表单提交排盘 & 一键清空
+    // 表单提交排盘（带沉浸式展开仪式感） & 一键清空
     el.form.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (runCalculation(false)) {
-        showToast('已生成你的向阳星图与流年日历');
+      const previewInput = readFormInput();
+      const errMsg = validateBirthFields(previewInput, '');
+      if (errMsg) {
+        showToast(errMsg);
+        return;
       }
+      playRitualReveal(`按 ${previewInput.cityName} 校准真太阳时 · 推演 ${el.inputTargetYear.value || 2027} 年红鸾/驿马与 12 流月…`, () => {
+        if (runCalculation(false)) {
+          showToast('星图已展开 ☀ 下方可直接深问具体问题');
+          const target = document.getElementById('sectionQuickNav') || el.resultRoot;
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
     });
     el.btnResetSingle.addEventListener('click', resetSingleForm);
     el.btnResetPairB.addEventListener('click', resetPairFormB);
+
+    // 三步引导进度条点击平滑定位
+    if (el.journeyStepper) {
+      el.journeyStepper.addEventListener('click', (e) => {
+        const btn = e.target.closest('.journey-step[data-step]');
+        if (!btn) return;
+        const step = Number(btn.dataset.step);
+        if (step === 1) {
+          const inp = document.getElementById('secInput') || el.form;
+          if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (step === 2) {
+          if (!state.currentChart) {
+            showToast('请先在上方填入出生信息并点亮星图 ☀');
+            el.inputYear.focus();
+            return;
+          }
+          const chartEl = document.getElementById('secChart') || el.resultRoot;
+          if (chartEl) chartEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (step === 3) {
+          if (!state.currentChart) {
+            showToast('填好生辰展开星图后，即可解锁专项深问 ☀');
+            el.inputYear.focus();
+            return;
+          }
+          el.aiWorkbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          el.inputAiQuestion.focus();
+        }
+      });
+    }
+
+    // 空白开屏 3 张情景引导卡点击：预设专题并平滑引导录入
+    if (el.singleEmptyState) {
+      el.singleEmptyState.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-starter-topic]');
+        if (!card) return;
+        const t = card.dataset.starterTopic;
+        if (t === 'pair') {
+          switchAppMode('pair');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('已切到双人合盘 💞 先在个人盘填你的生辰，再填对方信息即可合看婚期');
+          return;
+        }
+        selectGuidedTopic(t, true);
+        const inp = document.getElementById('secInput');
+        if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.inputYear.focus();
+        showToast(`已锁定【${TOPIC_CONFIG[t].label}】专题，填好生辰马上为你拆解 ☀`);
+      });
+    }
+
+    // 结果页快捷章节导航
+    if (el.sectionQuickNav) {
+      el.sectionQuickNav.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-jump-sec]');
+        if (!btn) return;
+        el.sectionQuickNav.querySelectorAll('.sec-nav-pill').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        const target = document.getElementById(btn.dataset.jumpSec);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    // 年度专项信号灯「带着信号去深问 →」
+    if (el.topicRadarGrid) {
+      el.topicRadarGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ask-topic]');
+        if (!btn) return;
+        const topic = btn.dataset.askTopic;
+        if (state.aiContext !== 'single') switchAiContext('single');
+        selectGuidedTopic(topic, true);
+        el.aiWorkbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast(`已切至【${TOPIC_CONFIG[topic].label}】专题，选一下现实状态或直接点下方问题即可解答`);
+      });
+    }
+
+    // AI 专项咨询台：选专题 + 勾选现实状态 + 跳转双人合盘 + 一键配 DeepSeek-R1
+    if (el.topicTabs) {
+      el.topicTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-topic]');
+        if (!btn) return;
+        if (state.aiContext === 'pair') {
+          switchAiContext('single');
+        }
+        selectGuidedTopic(btn.dataset.topic, true);
+      });
+    }
+
+    if (el.realityOptions) {
+      el.realityOptions.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-reality]');
+        if (!chip) return;
+        const val = chip.dataset.reality;
+        state.realityStatus = state.realityStatus === val ? '' : val;
+        if (state.currentYearReport) {
+          renderQuickAskChips(state.currentYearReport);
+          refreshPromptPreview(el.inputAiQuestion.value);
+        }
+        showToast(state.realityStatus ? `已结合现状「${state.realityStatus}」定制问题与提示词` : '已取消现状筛选');
+      });
+    }
+
+    if (el.btnJumpPairFromAi) {
+      el.btnJumpPairFromAi.addEventListener('click', () => {
+        switchAppMode('pair');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('已切到双人向阳合盘 💞 填入对方生日即可同步核验双方婚期');
+      });
+    }
+
+    if (el.btnQuickDeepSeek) {
+      el.btnQuickDeepSeek.addEventListener('click', () => {
+        el.apiConfigDrawer.classList.remove('hidden');
+        el.apiBaseUrl.value = API_PRESETS.deepseek_r1.baseUrl;
+        el.apiModel.value = API_PRESETS.deepseek_r1.model;
+        el.apiKey.focus();
+        showToast('已预设 DeepSeek-R1 深度推理，贴入你的 sk-... Key 保存即可 ✨');
+      });
+    }
 
     // 临界时辰双盘一键切换
     el.boundaryBanner.addEventListener('click', (e) => {

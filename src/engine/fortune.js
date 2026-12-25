@@ -295,7 +295,7 @@
     // 分项维度建议（事业/财运/感情/身心）
     const aspects = buildYearAspects(chart, yearEval, activeDayun, isSwitchYear, bestMonths, cautionMonths);
 
-    return {
+    const reportBase = {
       year,
       ganZhi: yGZ.text,
       zodiac: Cal.ZODIACS[(year - 4) % 12],
@@ -310,6 +310,290 @@
       months,
       bestMonths,
       cautionMonths
+    };
+
+    // 专项命理特征预计算（婚姻红鸾/夫妻宫/官杀财星、事业驿马、财运财库、文昌贵人）
+    reportBase.topicSignals = computeTopicSignals(chart, reportBase);
+    return reportBase;
+  }
+
+  // ---------------- 专项命理特征预计算引擎（神煞 + 宫位 + 应期） ----------------
+  const LIUHE_MAP = { 0: 1, 1: 0, 2: 11, 11: 2, 3: 10, 10: 3, 4: 9, 9: 4, 5: 8, 8: 5, 6: 7, 7: 6 };
+  const PEACH_BY_MOD4 = [9, 6, 3, 0]; // 申子辰->酉, 巳酉丑->午, 寅午戌->卯, 亥卯未->子
+  const YIMA_BY_MOD4 = [2, 11, 8, 5]; // 申子辰->寅, 巳酉丑->亥, 寅午戌->申, 亥卯未->巳
+  const WENCHANG_BY_STEM = [5, 6, 8, 9, 8, 9, 11, 0, 2, 3];
+  const GUIREN_BY_STEM = [[1, 7], [0, 8], [11, 9], [11, 9], [1, 7], [0, 8], [1, 7], [2, 6], [3, 5], [3, 5]];
+
+  function computeTopicSignals(chart, report) {
+    const p = chart.pillars;
+    const dmStem = p.day.stem;
+    const yearBranch = p.year.branch;
+    const dayBranch = p.day.branch;
+    const isFemale = chart.input.gender === 'female';
+    const yGZ = Cal.getYearGanZhi(report.year);
+    const dy = report.activeDayun;
+
+    // 1. 传统神煞星曜定位
+    const hongLuan = (3 - yearBranch + 12) % 12;
+    const tianXi = (hongLuan + 6) % 12;
+    const peachSet = Array.from(new Set([PEACH_BY_MOD4[yearBranch % 4], PEACH_BY_MOD4[dayBranch % 4]]));
+    const yiMaSet = Array.from(new Set([YIMA_BY_MOD4[yearBranch % 4], YIMA_BY_MOD4[dayBranch % 4]]));
+    const wenChang = WENCHANG_BY_STEM[dmStem];
+    const guiRenSet = GUIREN_BY_STEM[dmStem] || [];
+
+    const stars = {
+      hongLuan,
+      hongLuanText: BRANCHES[hongLuan],
+      tianXi,
+      tianXiText: BRANCHES[tianXi],
+      peach: peachSet,
+      peachText: peachSet.map((b) => BRANCHES[b]).join('、'),
+      yiMa: yiMaSet,
+      yiMaText: yiMaSet.map((b) => BRANCHES[b]).join('、'),
+      wenChang,
+      wenChangText: BRANCHES[wenChang],
+      guiRen: guiRenSet,
+      guiRenText: guiRenSet.map((b) => BRANCHES[b]).join('、')
+    };
+
+    // 2. 婚姻与感情专项预计算
+    const mainSpouseGod = isFemale ? '正官' : '正财';
+    const subSpouseGod = isFemale ? '七杀' : '偏财';
+    const spouseGods = [mainSpouseGod, subSpouseGod];
+    const spouseStarName = isFemale ? '官杀夫星' : '财星妻星';
+    const clashGod = isFemale ? '伤官' : '劫财';
+
+    // 扫描原局配偶星显隐
+    const origSpouseHits = [];
+    const pillarArr = [
+      { key: 'year', name: '年柱', obj: p.year },
+      { key: 'month', name: '月柱', obj: p.month },
+      { key: 'day', name: '日柱', obj: p.day },
+      { key: 'hour', name: '时柱', obj: p.hour }
+    ];
+    let hasOrigMainSpouse = false;
+    let hasOrigSubSpouse = false;
+    pillarArr.forEach((item) => {
+      if (item.key !== 'day' && spouseGods.includes(item.obj.tenGod)) {
+        origSpouseHits.push(`${item.name}透${item.obj.tenGod}(${item.obj.stemText})`);
+        if (item.obj.tenGod === mainSpouseGod) hasOrigMainSpouse = true;
+        if (item.obj.tenGod === subSpouseGod) hasOrigSubSpouse = true;
+      }
+      const mainH = item.obj.hidden[0];
+      if (mainH && spouseGods.includes(mainH.tenGod)) {
+        origSpouseHits.push(`${item.name}地支本气藏${mainH.tenGod}(${item.obj.branchText})`);
+        if (mainH.tenGod === mainSpouseGod) hasOrigMainSpouse = true;
+        if (mainH.tenGod === subSpouseGod) hasOrigSubSpouse = true;
+      }
+    });
+    const origSpouseMixed = hasOrigMainSpouse && hasOrigSubSpouse;
+
+    // 原局夫妻宫状态
+    const dayPalaceRels = chart.relations.filter((r) => r.detail.includes('日柱'));
+    const origPalaceHasClash = dayPalaceRels.some((r) => r.type === '六冲');
+    const origPalaceHasCombine = dayPalaceRels.some((r) => ['六合', '三合', '半合', '干合'].includes(r.type));
+    const dayPalaceDesc = [
+      `日支夫妻宫落【${p.day.branchText}】（本气${p.day.hidden[0] ? p.day.hidden[0].tenGod : ''}）`,
+      origPalaceHasCombine ? '原局有合入夫妻宫之象，对稳定亲密关系有天然向心力' : '',
+      origPalaceHasClash ? '原局带冲夫妻宫，感情易在磨合或现实变动中出现反复拉扯' : ''
+    ].filter(Boolean).join('；');
+
+    // 当年大运与流年动婚信号扫描
+    const marriageSignals = [];
+    const marriageBlockers = [];
+    let marriageScore = 58;
+
+    const dyBranch = dy ? dy.branch : -1;
+    const dyStem = dy ? dy.stem : -1;
+    const dyStemGod = dy ? Bazi.getTenGod(dmStem, dyStem) : '';
+
+    if (dy) {
+      if (dyBranch === hongLuan) {
+        marriageScore += 14;
+        marriageSignals.push(`大运「${dy.text}」地支正踩你的红鸾星【${stars.hongLuanText}】，属于十年级别的强动婚与成家大周期`);
+      } else if (dyBranch === tianXi) {
+        marriageScore += 11;
+        marriageSignals.push(`大运「${dy.text}」地支踩中天喜星【${stars.tianXiText}】，十年周期自带婚喜与家庭升温气场`);
+      } else if (peachSet.includes(dyBranch)) {
+        marriageScore += 8;
+        marriageSignals.push(`大运「${dy.text}」踩中桃花位，异性缘与情感活跃度明显提升`);
+      }
+      if (Math.abs(dmStem - dyStem) === 5) {
+        marriageScore += 8;
+        marriageSignals.push(`大运天干与日主成【${STEMS[dmStem]}${STEMS[dyStem]}相合】，关系走向务实定型与责任绑定`);
+      }
+      if (LIUHE_MAP[dayBranch] === dyBranch) {
+        marriageScore += 9;
+        marriageSignals.push(`大运地支与夫妻宫成六合，大运期极利于感情落定成家`);
+      }
+      if (spouseGods.includes(dyStemGod)) {
+        marriageScore += 7;
+        marriageSignals.push(`大运透出${dyStemGod}（${spouseStarName}），正缘议题贯穿本步大运`);
+      }
+    }
+
+    // 流年信号
+    const yearStemGod = report.eval.tenGod;
+    const yearBranchGod = report.eval.branchGod;
+    if (yGZ.branch === hongLuan) {
+      marriageScore += 16;
+      marriageSignals.push(`${report.year}流年地支【${BRANCHES[yGZ.branch]}】正值红鸾星动，是典型的动婚/领证应期年份`);
+    } else if (yGZ.branch === tianXi) {
+      marriageScore += 14;
+      marriageSignals.push(`${report.year}流年地支【${BRANCHES[yGZ.branch]}】正值天喜星动，利订婚、添喜与确定关系`);
+    } else if (peachSet.includes(yGZ.branch)) {
+      marriageScore += 9;
+      marriageSignals.push(`${report.year}流年踩中桃花星【${BRANCHES[yGZ.branch]}】，脱单与感情推进机会多`);
+    }
+
+    if (spouseGods.includes(yearStemGod) || spouseGods.includes(yearBranchGod)) {
+      marriageScore += 11;
+      marriageSignals.push(`流年显动${spouseStarName}（天干${yearStemGod} / 地支${yearBranchGod}），对象议题台面化`);
+    }
+    if (Math.abs(dmStem - yGZ.stem) === 5) {
+      marriageScore += 10;
+      marriageSignals.push(`流年天干与日主【${STEMS[dmStem]}${STEMS[yGZ.stem]}五合】，易有定情、同居或领证之象`);
+    }
+    if (LIUHE_MAP[dayBranch] === yGZ.branch || (dayBranch !== yGZ.branch && (dayBranch % 4) === (yGZ.branch % 4))) {
+      marriageScore += 11;
+      marriageSignals.push(`流年地支【${BRANCHES[yGZ.branch]}】合入夫妻宫【${p.day.branchText}】，感情向心力强、利于落地`);
+    } else if (Math.abs(dayBranch - yGZ.branch) === 6) {
+      marriageScore += 4;
+      marriageSignals.push(`流年冲动夫妻宫（${p.day.branchText}${BRANCHES[yGZ.branch]}相冲），属于“不进则退”的感情分水岭——谈妥即定型，勉强易生变`);
+      marriageBlockers.push(`夫妻宫受流年六冲牵动，沟通极易因现实变化起波澜，切忌冷战或赌气`);
+    }
+
+    // 辰戌丑未土库互动牵动夫妻宫
+    const tombBranches = [1, 4, 7, 10];
+    if (tombBranches.includes(dayBranch) && tombBranches.includes(yGZ.branch) && dayBranch !== yGZ.branch) {
+      marriageScore += 5;
+      marriageSignals.push(`流年【${BRANCHES[yGZ.branch]}】引动夫妻宫所在四库气场，感情进入务实算账、决定去留的决断期`);
+    }
+
+    // 婚姻阻力/卡点检测
+    const hasYearShangGuanJianGuan = isFemale && (yearStemGod === '伤官') && (hasOrigMainSpouse || report.eval.tags.some((t) => t.text.includes('伤官见官')));
+    if (hasYearShangGuanJianGuan) {
+      marriageScore -= 9;
+      marriageBlockers.push(`女命流年透伤官遇原局正官（伤官见官），对伴侣挑剔度升高，谈婚论嫁易因房子、彩礼或细节态度突然上火`);
+    }
+    if (!isFemale && (yearStemGod === '劫财' || yearBranchGod === '劫财')) {
+      marriageScore -= 8;
+      marriageBlockers.push(`男命流年见劫财，易有感情竞争、大额筹备开销压力或因固执己见引发伴侣不满`);
+    }
+    if (report.eval.warnings.some((w) => w.includes('三刑') || w.includes('伏吟'))) {
+      marriageScore -= 5;
+      marriageBlockers.push(`流年带刑或伏吟，筹备婚事或长辈沟通时容易反复拉扯、觉得身心疲惫`);
+    }
+    if (report.isSwitchYear) {
+      marriageSignals.push(`本年正值换运交脱节点（${report.switchInfo.fromText} → ${report.switchInfo.toText}），生活重心与伴侣关系易迎来新阶段切换`);
+    }
+
+    marriageScore = Math.max(38, Math.min(96, Math.round(marriageScore)));
+
+    // 扫描 12 流月精准动婚窗口与防吵月
+    const marriageMonthScores = report.months.map((m) => {
+      let ms = m.score;
+      const reasons = [];
+      if (m.branch === hongLuan) { ms += 16; reasons.push('红鸾月'); }
+      if (m.branch === tianXi) { ms += 14; reasons.push('天喜月'); }
+      if (peachSet.includes(m.branch)) { ms += 8; reasons.push('桃花月'); }
+      if (spouseGods.includes(m.tenGod)) { ms += 10; reasons.push(`透${m.tenGod}`); }
+      if (LIUHE_MAP[dayBranch] === m.branch) { ms += 12; reasons.push('六合夫妻宫'); }
+      else if (dayBranch !== m.branch && (dayBranch % 4) === (m.branch % 4)) { ms += 7; reasons.push('半合夫妻宫'); }
+      if (Math.abs(dmStem - m.stem) === 5) { ms += 8; reasons.push('日主相合'); }
+
+      let risk = 0;
+      const riskReasons = [];
+      if (Math.abs(dayBranch - m.branch) === 6) { risk += 12; riskReasons.push('冲夫妻宫'); }
+      if (m.tenGod === clashGod) { risk += 9; riskReasons.push(isFemale ? '伤官挑剔' : '劫财争执'); }
+      if (m.tags.some((t) => t.text.includes('伤官见官') || t.text.includes('三刑') || t.text.includes('过燥'))) {
+        risk += 10;
+        riskReasons.push('气场偏燥易吵架');
+      }
+      if (m.score <= 56) { risk += 8; riskReasons.push('能量低压'); }
+
+      return { month: m, loveScore: ms - risk * 0.5, riskScore: risk + (100 - m.score) * 0.4, reasons, riskReasons };
+    });
+
+    const bestMarriageMonths = [...marriageMonthScores]
+      .sort((a, b) => b.loveScore - a.loveScore)
+      .slice(0, 3)
+      .map((x) => ({
+        lunarName: x.month.lunarName,
+        text: x.month.text,
+        solarRange: x.month.solarRange,
+        score: x.month.score,
+        reasons: x.reasons.length ? x.reasons : ['喜用顺风月']
+      }));
+
+    const cautionMarriageMonths = [...marriageMonthScores]
+      .sort((a, b) => b.riskScore - a.riskScore)
+      .slice(0, 2)
+      .map((x) => ({
+        lunarName: x.month.lunarName,
+        text: x.month.text,
+        solarRange: x.month.solarRange,
+        score: x.month.score,
+        reasons: x.riskReasons.length ? x.riskReasons : ['高压波动月']
+      }));
+
+    let marriageVerdict = '';
+    if (marriageScore >= 76 && marriageBlockers.length === 0) {
+      marriageVerdict = '强动婚/定型顺风年：婚喜信号集中且阻力偏小，非常利于推进订婚、领证或遇见高契合正缘。';
+    } else if (marriageScore >= 68) {
+      marriageVerdict = '有明确动婚窗口，但带现实磨合考验：适合先稳住沟通、把条件谈透，再卡准高光月份顺势落地。';
+    } else {
+      marriageVerdict = '偏沉淀与筛选之年：感情更适合顺其自然、加深了解或修复关系，不必为了赶年份仓促做决定。';
+    }
+
+    // 3. 事业驿马与转型信号
+    const yiMaMonths = report.months.filter((m) => yiMaSet.includes(m.branch));
+    const careerMoveSignals = [];
+    if (report.isSwitchYear) careerMoveSignals.push(`十年换运年（${report.switchInfo.fromText}→${report.switchInfo.toText}），赛道/岗位切换意愿极强`);
+    if (dy && yiMaSet.includes(dyBranch)) careerMoveSignals.push(`大运踩驿马【${BRANCHES[dyBranch]}】，适合跨城、出差、跳槽或拓展外部市场`);
+    if (yiMaSet.includes(yGZ.branch)) careerMoveSignals.push(`${report.year}流年踩驿马【${BRANCHES[yGZ.branch]}】，职场变动、外派或新机会活跃`);
+    if (careerMoveSignals.length === 0) careerMoveSignals.push(`当年以「${yearStemGod}/${yearBranchGod}」为主线，适合深耕核心交付并在高光月份谈薪晋升`);
+
+    // 4. 财运与置业信号
+    const wealthElObj = chart.analysis.elements.find((e) => e.role === '财星');
+    const wealthPct = wealthElObj ? wealthElObj.percent : 0;
+    const isWealthYear = ['正财', '偏财'].includes(yearStemGod) || ['正财', '偏财'].includes(yearBranchGod);
+    const wealthSignals = [
+      `原局财星占比约 ${wealthPct}%（${chart.analysis.isStrong ? '身强能任财，利于主动扩大变现' : '以稳健专业溢价与合作分润为佳'}）`,
+      isWealthYear ? `${report.year}流年直接显动财星（${yearStemGod}/${yearBranchGod}），赚钱机会与大额开销同步活跃` : `流年以「${yearStemGod}」生发或护航，宜先筑护城河再谈扩张`
+    ];
+
+    // 5. 学业/考证/贵人信号
+    const guiRenMonths = report.months.filter((m) => guiRenSet.includes(m.branch));
+    const wenChangMonths = report.months.filter((m) => m.branch === wenChang);
+
+    return {
+      stars,
+      marriage: {
+        score: marriageScore,
+        spouseStarName,
+        origSpouseSummary: origSpouseHits.length ? origSpouseHits.join('、') : `原局天干本气${spouseStarName}不显，重在岁运引动与夫妻宫互动`,
+        origSpouseMixed,
+        dayPalaceDesc,
+        verdict: marriageVerdict,
+        signals: marriageSignals.length ? marriageSignals : ['本年以平稳互动为主，重在日常用心经营'],
+        blockers: marriageBlockers,
+        bestMonths: bestMarriageMonths,
+        cautionMonths: cautionMarriageMonths
+      },
+      career: {
+        signals: careerMoveSignals,
+        yiMaMonths: yiMaMonths.map((m) => `${m.lunarName}(${m.solarRange})`)
+      },
+      wealth: {
+        pct: wealthPct,
+        isWealthYear,
+        signals: wealthSignals
+      },
+      noble: {
+        guiRenMonths: guiRenMonths.map((m) => `${m.lunarName}(${m.solarRange})`),
+        wenChangMonths: wenChangMonths.map((m) => `${m.lunarName}(${m.solarRange})`)
+      }
     };
   }
 
@@ -357,19 +641,24 @@
   }
 
   // ---------------- 一键生成结构化 AI 深度解盘 Prompt ----------------
-  function buildAIPrompt(chart, yearReport, userQuestion) {
+  function buildAIPrompt(chart, yearReport, userQuestion, topicContext) {
     const p = chart.pillars;
+    const ts = yearReport.topicSignals || computeTopicSignals(chart, yearReport);
     const relText = chart.relations.map((r) => `${r.title}(${r.detail})`).join('；') || '原局刑冲合害较少';
     const dyText = chart.dayun.list.map((d) => `${d.text}(${d.startYear}-${d.endYear})`).join(' → ');
     const monthBrief = yearReport.months.map((m) => `${m.lunarName}${m.text}[${m.solarRange}] ${m.score}分(${m.stars}星)`).join('；');
+    const ctxLine = topicContext && (topicContext.topicLabel || topicContext.realityStatus)
+      ? `- 咨询场景：${topicContext.topicLabel || '综合咨询'}${topicContext.realityStatus ? ` ｜ 当前现实状态：${topicContext.realityStatus}` : ''}`
+      : '';
 
     return [
-      `请你作为一位精通传统子平命理、同时擅长现代心理学与务实决策分析的顾问，基于以下【已经由高精度天文历法引擎核验无误】的命盘数据进行深度解读（请勿重新推算干支，直接以本数据为准）：`,
+      `请你作为一位精通传统子平命理、同时擅长现代心理学与务实决策分析的顾问，基于以下【已经由高精度天文历法引擎核验无误】的命盘与专项特征数据进行深度解读（请勿重新推算干支或神煞，直接以本数据为准）：`,
       ``,
       `【基本信息】`,
       `- 性别：${chart.genderLabel}`,
       `- 公历：${chart.solarText} ｜ 农历：${chart.lunarText}`,
       `- 出生地经度：${chart.input.longitude.toFixed(2)}° ｜ 真太阳时：${chart.tstInfo.tstFormatted}${chart.boundaryCompare ? `（注意：距时辰交界仅 ${chart.boundaryCompare.distanceMin} 分钟，当前采用 ${p.hour.text}，备选临界时柱为 ${chart.boundaryCompare.altHourText}）` : ''}`,
+      ctxLine,
       ``,
       `【四柱八字】`,
       `- 年柱：${p.year.text}（${p.year.tenGod}｜藏干：${p.year.hidden.map(h => h.text + h.shortGod).join(' ')}｜纳音：${p.year.naYin}）`,
@@ -383,6 +672,14 @@
       `- 原局关系：${relText}`,
       `- 起运与大运：${chart.dayun.startDesc}（约${chart.dayun.startDate.formatted}交运，${chart.dayun.direction}）；${dyText}`,
       ``,
+      `【专项命理预计算特征（已精准核验）】`,
+      `- 关键星曜：红鸾【${ts.stars.hongLuanText}】｜ 天喜【${ts.stars.tianXiText}】｜ 桃花【${ts.stars.peachText}】｜ 驿马【${ts.stars.yiMaText}】｜ 文昌【${ts.stars.wenChangText}】｜ 天乙贵人【${ts.stars.guiRenText}】`,
+      `- 婚姻与夫妻宫：${ts.marriage.dayPalaceDesc}；原局${ts.marriage.spouseStarName}：${ts.marriage.origSpouseSummary}${ts.marriage.origSpouseMixed ? '（略带混杂）' : ''}`,
+      `- ${yearReport.year}年动婚信号（指数 ${ts.marriage.score}/100）：${ts.marriage.signals.join('；')}${ts.marriage.blockers.length ? ` ｜ 感情卡点：${ts.marriage.blockers.join('；')}` : ''}`,
+      `- ${yearReport.year}年婚喜高光月：${ts.marriage.bestMonths.map((m) => `${m.lunarName}${m.text}[${m.solarRange},${m.reasons.join('/')}]`).join('、')} ｜ 防吵避坑月：${ts.marriage.cautionMonths.map((m) => `${m.lunarName}${m.text}[${m.solarRange},${m.reasons.join('/')}]`).join('、')}`,
+      `- 事业驿马与变动：${ts.career.signals.join('；')}${ts.career.yiMaMonths.length ? ` ｜ 驿马月：${ts.career.yiMaMonths.join('、')}` : ''}`,
+      `- 财运与贵人：${ts.wealth.signals.join('；')}${ts.noble.guiRenMonths.length ? ` ｜ 贵人月：${ts.noble.guiRenMonths.join('、')}` : ''}`,
+      ``,
       `【重点关注年份：${yearReport.year} ${yearReport.ganZhi}年】`,
       `- 当年大运：${yearReport.activeDayun ? yearReport.activeDayun.text : '童限'}${yearReport.isSwitchYear ? `（★本年为换运年：${yearReport.switchInfo.desc}）` : ''}`,
       `- 流年节奏：${yearReport.theme.headline}（综合评分 ${yearReport.eval.score}）`,
@@ -390,16 +687,19 @@
       ``,
       `【我想重点咨询的问题】`,
       userQuestion && userQuestion.trim() ? userQuestion.trim() : `请结合我的全盘与 ${yearReport.year} 年走势，用温暖、现代、可落地的语言，拆解我在事业转型、财务规划、亲密关系和情绪保养上的核心抓手与避坑建议。`
-    ].join('\n');
+    ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === '')).join('\n');
   }
 
-  // ---------------- 内置向阳顾问（零配置离线智能问答引擎） ----------------
-  function answerQuestionLocally(chart, report, question) {
+  // ---------------- 内置向阳顾问（零配置专项智能问答引擎） ----------------
+  function answerQuestionLocally(chart, report, question, topicContext) {
     const q = (question || '').trim();
     const p = chart.pillars;
     const a = chart.analysis;
     const fav = a.favorable;
     const caution = a.caution;
+    const ts = report.topicSignals || computeTopicSignals(chart, report);
+    const ctxTopic = (topicContext && topicContext.topicId) || '';
+    const reality = (topicContext && topicContext.realityStatus) || '';
 
     const favLifestyle = {
       木: { color: '森林绿、薄荷青、青碧色', dir: '东方 / 东南方', action: '早睡养肝、亲近公园绿植、多做拉伸或轻有氧，借助团队与成长型学习打开局面' },
@@ -421,7 +721,6 @@
     let specificMonthBlock = '';
     if (monthNumMatch) {
       const targetM = Number(monthNumMatch[1]);
-      // 匹配公历区间起始月或农历月份序号
       const matched = report.months.find((m) => m.solarRange.startsWith(`${targetM}.`)) || report.months[targetM - 1];
       if (matched) {
         const tagStr = matched.tags.map((t) => t.text).join('、') || '气场平稳';
@@ -434,47 +733,72 @@
       }
     }
 
-    const isCareer = /工作|事业|跳槽|离职|创业|升职|面试|副业|考公|考证|考研|赛道|行业|合伙|老板|职场/.test(q);
-    const isWealth = /钱|财|投资|理财|股票|基金|买房|卖房|收入|存款|发财|债务|借钱|花销|变现/.test(q);
-    const isLove = /感情|爱情|桃花|结婚|婚姻|对象|伴侣|男朋|女朋|脱单|分手|复合|吵架|家庭|暧昧|正缘/.test(q);
+    const isLove = ctxTopic === 'marriage' || /感情|爱情|桃花|结婚|领证|订婚|婚姻|对象|伴侣|男朋|女朋|脱单|分手|复合|吵架|家庭|暧昧|正缘|婚期/.test(q);
+    const isCareer = ctxTopic === 'career' || /工作|事业|跳槽|离职|创业|升职|面试|副业|考公|考证|考研|赛道|行业|合伙|老板|职场/.test(q);
+    const isWealth = ctxTopic === 'wealth' || /钱|财|投资|理财|股票|基金|买房|卖房|置业|收入|存款|发财|债务|借钱|花销|变现/.test(q);
     const isHealth = /健康|身体|睡眠|失眠|情绪|焦虑|内耗|压力|累|病|保养/.test(q);
     const isTiming = /时机|几月|哪个月|什么时候|避坑|最旺|最好|最差|换运|大运|搬家|变动/.test(q);
     const isBoost = /喜用|幸运|颜色|方位|改运|提运|性格|格局|优势|怎么过|建议/.test(q);
 
     const blocks = [];
     blocks.push(
-      `☀ 结合你的 **${p.year.text} ${p.month.text} ${p.day.text} ${p.hour.text}**（${a.patternName} · ${a.strengthLevel}）与 **${report.year} ${report.ganZhi}年** 走势，针对你的问题拆解如下：`
+      `☀ 结合你的 **${p.year.text} ${p.month.text} ${p.day.text} ${p.hour.text}**（${a.patternName} · ${a.strengthLevel}）与 **${report.year} ${report.ganZhi}年** 专项信号${reality ? `（已结合你当前的现实状态：**${reality}**）` : ''}，为你拆解如下：`
     );
 
     if (specificMonthBlock) {
       blocks.push(specificMonthBlock);
     }
 
+    if (isLove) {
+      const mInfo = ts.marriage;
+      const loveBestStr = mInfo.bestMonths
+        .map((m) => `**${m.lunarName}${m.text}（公历 ${m.solarRange}，${m.reasons.join(' · ')}）**`)
+        .join('、');
+      const loveWarnStr = mInfo.cautionMonths
+        .map((m) => `**${m.lunarName}${m.text}（公历 ${m.solarRange}，${m.reasons.join(' · ')}）**`)
+        .join('、');
+
+      let realityAdvice = '';
+      if (/单身/.test(reality)) {
+        realityAdvice = `- **针对你「目前单身」的分流建议**：${report.year}年更适合先抓住高光月主动拓展圈子、把靠谱正缘谈稳；与其赶年份闪婚，不如看准对方人品与现实契合度，稳步推进更踏实。`;
+      } else if (/暧昧|刚接触/.test(reality)) {
+        realityAdvice = `- **针对你「暧昧/刚接触」的分流建议**：把节奏放在观察对方执行力与长期诚意上，趁高光月把关系明朗化，避开情绪高压月里胡思乱想或内耗。`;
+      } else if (/恋爱|谈婚论嫁/.test(reality)) {
+        realityAdvice = `- **针对你「${reality}」的分流建议**：${report.year}年具备谈婚论嫁与定型条件，建议把见家长、订婚、领证等关键节点尽量排在高光窗口月；遇筹备分歧提前留一天冷静期。强烈建议顺手切到上方「💞 双人向阳合盘」，核对对方同年是否也同步动婚宫！`;
+      } else if (/已婚/.test(reality)) {
+        realityAdvice = `- **针对你「已婚磨合」的分流建议**：这一年婚姻宫与情绪容易被现实琐事放大，把“指责细节”换成“明确表达需求 + 约定共同小目标”，在高压月份少翻旧账，关系反而能越磨越稳。`;
+      } else {
+        realityAdvice = `- **现实分流参考**：若你**已有稳定伴侣**，可重点卡准下方高光窗口推进见家长/订婚/领证，并顺手用「双人合盘」核对对方同年婚期；若你**目前单身**，则更偏向先遇到奔着长期去的正缘、循序渐进定型。\n- 💬 **想答得更贴近你**：点上方「现实背景」选一下你目前的感情状态，或连接 DeepSeek-R1 把你们的具体相处情况告诉我。`;
+      }
+
+      blocks.push([
+        `💍 **${report.year}年婚姻与感情专项拆解（动婚指数 ${mInfo.score} / 100）**`,
+        `- **核心判断**：${mInfo.verdict}`,
+        `- **原局底色与星曜**：你的红鸾星在【${ts.stars.hongLuanText}】、天喜星在【${ts.stars.tianXiText}】、桃花在【${ts.stars.peachText}】；${mInfo.dayPalaceDesc}；${mInfo.spouseStarName}分布：${mInfo.origSpouseSummary}。`,
+        `- **当年动婚信号**：${mInfo.signals.join('；')}。`,
+        mInfo.blockers.length ? `- **需警惕的卡点**：${mInfo.blockers.join('；')}。` : '',
+        `- **精准高光窗口（脱单 / 订婚 / 领证首选）**：${loveBestStr}。`,
+        `- **重点防吵避坑月**：${loveWarnStr} —— 忌在这些时间段里赌气提分手或硬杠婚礼/现实细节。`,
+        realityAdvice
+      ].filter(Boolean).join('\n'));
+    }
+
     if (isCareer) {
       blocks.push([
-        `💼 **事业与转型建议**`,
+        `💼 **${report.year}年事业与转型专项拆解**`,
         `- **原局底气**：你是「${a.strengthLevel}」的${a.patternName}，${a.isStrong ? '自身抗压和主导力强，适合主动要结果、带项目或开拓新业务。' : `最忌一个人闷头硬扛，优先借力喜用【${fav.join('、')}】对应的平台背书、专业资质与靠谱团队。`}`,
-        `- **${report.year}年动态**：${report.isSwitchYear ? `本年恰逢换运节点（${report.switchInfo.desc}），职场几乎必然迎来赛道/岗位/合作方式的重新洗牌，属于“不破不立”的窗口期。` : `当年行【${report.activeDayun ? report.activeDayun.text : '原局'}】大运，流年透「${report.eval.tenGod}」，核心在于把想法转化为稳定可复用的成果。`}`,
+        `- **变动与驿马信号**：${ts.career.signals.join('；')}。${ts.career.yiMaMonths.length ? `当年驿马变动月落在 **${ts.career.yiMaMonths.join('、')}**，易有出差、换岗、面试或新赛道信息。` : ''}`,
+        ts.noble.wenChangMonths.length ? `- **考证 / 学习高光**：文昌星落在【${ts.stars.wenChangText}】，当年对应 **${ts.noble.wenChangMonths.join('、')}** 极利于考证、答辩与产出代表作。` : '',
         `- **最佳动作窗口**：跳槽、谈薪、启动新项目优先卡在 ${bestText}；在 ${warnText} 切忌因一时情绪上头裸辞或与上级硬杠。`
-      ].join('\n'));
+      ].filter(Boolean).join('\n'));
     }
 
     if (isWealth) {
       blocks.push([
-        `💰 **财运与风控建议**`,
-        `- **赚钱模式**：${a.isStrong ? '身强能任财，越敢把专业能力产品化、商业化，越容易放大现金流。' : `属于“机会与流水不小，但容易操心费力”的结构，稳健赚大钱的秘诀是“先筑护城河（${fav[0]}）+ 再谈收益”，靠长期专业溢价和靠谱合作分润最稳。`}`,
+        `💰 **${report.year}年财运与置业专项拆解**`,
+        `- **财富结构**：${ts.wealth.signals.join('；')}。`,
         `- **${report.year}年财势**：全年综合能量 ${report.eval.score} 分，${report.eval.warnings.length ? `需重点防范“账面热闹但额外花销/合同拉扯”：${report.eval.warnings[0]}` : '资金节奏相对可控，把握高光月份加速回款与变现。'}`,
-        `- **底线原则**：在 ${warnText} 坚决不替人担保、不盲目加杠杆、不听风就是雨追高投资，所有合作分账务必白纸黑字写清楚。`
-      ].join('\n'));
-    }
-
-    if (isLove) {
-      const hasClash = chart.relations.some((r) => r.type === '六冲' && r.detail.includes('日柱'));
-      blocks.push([
-        `💛 **感情与亲密关系建议**`,
-        `- **婚姻宫特征**：日支落【${p.day.branchText}】，${hasClash ? '原局婚姻宫带冲，感情容易受工作变动或现实节奏牵动，相处中“给彼此喘息空间 + 遇事对事不对人”比高频黏在一起更重要。' : '婚姻宫根基较稳，重在价值观同频和彼此成就。'}`,
-        `- **${report.year}年关系节奏**：流年透「${report.eval.tenGod}」，${report.eval.tags.some((t) => t.text.includes('伤官见官')) ? '这一年对伴侣/异性的挑剔度容易升高，一句话没说顺就容易起火药味，记住：把“指责缺点”换成“明确说出你的需求”，感情质量会翻倍。' : '人际互动与感情机会集中在喜用能量足的月份。'}`,
-        `- **升温/脱单窗口**：重点把握 ${bestText} 多出门社交或推进关系共识；在 ${warnText} 少翻旧账、避免冷战。`
+        `- **买房 / 投资风控线**：重大签约、回款或置业尽量安排在 ${bestText}；在 ${warnText} 坚决不替人担保、不盲目加杠杆、所有合作分账务必白纸黑字写清。`
       ].join('\n'));
     }
 
@@ -491,8 +815,9 @@
         `🗓 **${report.year}年关键节奏总览（${report.theme.headline}）**`,
         report.isSwitchYear ? `- **换运大事**：${report.switchInfo.desc}` : `- **大运底色**：当前处于【${report.activeDayun ? report.activeDayun.text : '原局'}】大运周期。`,
         `- **借风起飞月**：${bestText} —— 适合做关键决定、推进合作、展示自己。`,
-        `- **稳守蓄力月**：${warnText} —— 适合蛰伏复盘、守住钱包与情绪边界，不硬刚。`
-      ].join('\n'));
+        `- **稳守蓄力月**：${warnText} —— 适合蛰伏复盘、守住钱包与情绪边界，不硬刚。`,
+        ts.noble.guiRenMonths.length ? `- **天乙贵人月**：**${ts.noble.guiRenMonths.join('、')}**（遇卡点多主动请教前辈或靠谱伙伴，极易得助力）。` : ''
+      ].filter(Boolean).join('\n'));
     }
 
     if (isBoost || (!isCareer && !isWealth && !isLove && !isHealth)) {
@@ -513,34 +838,43 @@
     }
 
     blocks.push(
-      `（想体验更自由的深度长文对话，也可点右上角「⚙ 连接真实大模型」填入 DeepSeek / 通义千问 / Gemini Key，我会带着这套精准命盘数据直连大模型为你实时解答。）`
+      `（如需结合你独一无二的现实细节进行多轮长文推理，点右上角「⚙ 连接真实大模型」贴入 DeepSeek Key，我会自动携带以上全部专项星曜与流月数据直连大模型为你深挖。）`
     );
 
     return blocks.join('\n\n');
   }
 
-  // ---------------- 真实大模型专用：专家级 System Prompt ----------------
-  function buildSystemPrompt(chart, yearReport) {
+  // ---------------- 真实大模型专用：专家级 System Prompt（含专项星曜 + 引导追问机制） ----------------
+  function buildSystemPrompt(chart, yearReport, topicContext) {
     const p = chart.pillars;
+    const ts = yearReport.topicSignals || computeTopicSignals(chart, yearReport);
     const relText = chart.relations.map((r) => `${r.title}(${r.detail})`).join('；') || '原局刑冲合害较少';
     const dyText = chart.dayun.list.map((d) => `${d.text}(${d.startYear}-${d.endYear}, ${d.tenGod})`).join(' → ');
     const monthBrief = yearReport.months
       .map((m) => `${m.lunarName}${m.text}[公历${m.solarRange}, ${m.score}分/${m.stars}星${m.isSwitchMonth ? ', ★换运月' : ''}${m.tags.length ? ', ' + m.tags.map(t => t.text).join('/') : ''}]`)
       .join('\n  - ');
+    const ctxBlock = topicContext && (topicContext.topicLabel || topicContext.realityStatus)
+      ? [
+        ``,
+        `【用户当前咨询场景与现实背景】`,
+        `- 选择专题：${topicContext.topicLabel || '综合咨询'}`,
+        topicContext.realityStatus ? `- 用户勾选的现实状态：${topicContext.realityStatus}（请严格贴合该现实状态作答，勿脱离现实空谈）` : '- 用户尚未勾选具体现实状态（请先做清晰分流判断，再在末尾温柔追问 1~2 个关键现实前提）'
+      ].join('\n')
+      : '';
 
     return [
       `你是「向阳历 · SolarBazi」的专属东方命理与现代人生决策顾问。`,
-      `你精通传统子平八字（格局、旺衰、调候、十神意象、刑冲合害、大运流年流月应期），同时具备现代心理学、职业规划与务实决策思维。`,
+      `你精通传统子平八字（格局、旺衰、调候、十神意象、刑冲合害、神煞红鸾天喜驿马文昌、大运流年流月应期），同时具备现代心理学、亲密关系咨询、职业规划与务实决策思维。`,
       ``,
       `【重要规则（必须严格遵守）】`,
-      `1. 下方【已核验命盘数据】已由高精度天文历法引擎算准，严禁重新排盘或自行编造不同的干支、大运与公历日期，必须完全以给定数据为准。`,
-      `2. 针对用户提出的具体、细致、现实的问题，拒绝空泛套话和巴纳姆效应车轱辘话，请严格紧扣用户问题，按清晰结构拆解：`,
-      `   - **核心判断**：先直面用户问题给明确倾向与结论；`,
-      `   - **命盘与岁运依据**：点出具体十神、喜忌、刑冲合害或换运逻辑，并用现代白话讲透“为什么”；`,
-      `   - **精确时间节奏**：结合下方 12 流月公历区间，指明最适合推进的窗口期与需要避坑稳守的月份；`,
-      `   - **可落地行动建议**：针对用户提到的具体现实处境，给出 2~4 条立刻能执行的务实建议。`,
-      `3. 表达风格：温暖阳光、真诚通透、客观克制、赋权于人。绝不使用封建迷信恐吓话术或绝对宿命论，帮用户看清势能并握紧主动权。`,
-      `4. 篇幅适中（一般 400~850 字，重点加粗、分点清晰），支持多轮连续深入追问。`,
+      `1. 下方【已核验命盘数据】与【专项命理预计算特征】已由高精度引擎算准，严禁重新排盘或自行编造不同的干支、红鸾/天喜、大运与公历日期，必须完全以给定数据为准。`,
+      `2. 针对用户提出的具体、细致、现实的问题（例如“2027年能不能结婚”“明年适不适合跳槽”“要不要买房”），拒绝空泛套话与巴纳姆效应车轱辘话，请严格按清晰结构拆解：`,
+      `   - **核心判断**：先直面问题给出明确倾向（如“有窗口但带考验”而非含糊其辞）；`,
+      `   - **专项命理依据**：精准引用配偶星/夫妻宫/红鸾天喜/驿马/财库/刑冲合害/换运逻辑，并用现代白话讲透“为什么”；`,
+      `   - **精准公历月份节奏**：点出最适合推进的窗口月与最需要稳守防冲的月份；`,
+      `   - **现实分流与可落地建议**：给出 2~4 条立刻可执行的现实行动建议。`,
+      `3. **引导式多轮对话原则**：如果用户问具体大事但未交代关键现实背景（例如直接问“2027年能不能结婚”却未说明目前单身还是有伴侣），请先按不同状态给出分流判断，并在回复最后温和地追问 1~2 个最关键的现实问题（感情类可顺手提醒用户可点击页面中的「双人向阳合盘」导入对方生辰，核对两人同年婚期是否同步）。`,
+      `4. 表达风格：温暖阳光、真诚通透、客观克制、赋权于人，绝不使用恐吓宿命论。篇幅适中（一般 450~900 字，重点加粗、分点清晰）。`,
       ``,
       `【已核验命盘数据】`,
       `- 性别：${chart.genderLabel} ｜ 称呼：${chart.input.name}`,
@@ -558,6 +892,19 @@
       `- 原局刑冲合害：${relText}`,
       `- 大运走势（${chart.dayun.direction}，${chart.dayun.startDesc}，约${chart.dayun.startDate.formatted}交运）：${dyText}`,
       ``,
+      `【专项命理预计算特征（已由引擎精准算出，直接引用即可）】`,
+      `- 核心神煞定位：红鸾【${ts.stars.hongLuanText}】｜ 天喜【${ts.stars.tianXiText}】｜ 桃花【${ts.stars.peachText}】｜ 驿马【${ts.stars.yiMaText}】｜ 文昌【${ts.stars.wenChangText}】｜ 天乙贵人【${ts.stars.guiRenText}】`,
+      `- 婚姻专题（${yearReport.year}年动婚指数 ${ts.marriage.score}/100）：`,
+      `  - 夫妻宫与原局配偶星：${ts.marriage.dayPalaceDesc}；原局${ts.marriage.spouseStarName}：${ts.marriage.origSpouseSummary}${ts.marriage.origSpouseMixed ? '（略见混杂）' : ''}`,
+      `  - 当年动婚信号：${ts.marriage.signals.join('；')}`,
+      ts.marriage.blockers.length ? `  - 当年感情卡点/阻力：${ts.marriage.blockers.join('；')}` : '  - 当年感情卡点：无显著剧烈克冲',
+      `  - 婚喜高光流月：${ts.marriage.bestMonths.map((m) => `${m.lunarName}${m.text}[公历${m.solarRange}, ${m.reasons.join('/')}]`).join('；')}`,
+      `  - 防吵避坑流月：${ts.marriage.cautionMonths.map((m) => `${m.lunarName}${m.text}[公历${m.solarRange}, ${m.reasons.join('/')}]`).join('；')}`,
+      `- 事业与变动专题：${ts.career.signals.join('；')}${ts.career.yiMaMonths.length ? `；驿马流月：${ts.career.yiMaMonths.join('、')}` : ''}`,
+      `- 财运与置业专题：${ts.wealth.signals.join('；')}`,
+      `- 贵人与考证专题：天乙贵人月【${ts.noble.guiRenMonths.join('、') || '无直落'}】；文昌月【${ts.noble.wenChangMonths.join('、') || '无直落'}】`,
+      ctxBlock,
+      ``,
       `【当前重点查看年份：${yearReport.year} ${yearReport.ganZhi}年（${yearReport.zodiac}年 · ${yearReport.naYin}）】`,
       `- 当年大运：${yearReport.activeDayun ? `${yearReport.activeDayun.text}（${yearReport.activeDayun.tenGod}，${yearReport.activeDayun.startYear}-${yearReport.activeDayun.endYear}）` : '童限'}${yearReport.isSwitchYear ? `\n- ★ 换运年重点提示：${yearReport.switchInfo.desc}` : ''}`,
       `- 年度定调：${yearReport.theme.headline}（综合能量 ${yearReport.eval.score} 分）`,
@@ -569,6 +916,7 @@
   return {
     scoreGanZhiForChart,
     analyzeYear,
+    computeTopicSignals,
     buildAIPrompt,
     buildSystemPrompt,
     answerQuestionLocally
