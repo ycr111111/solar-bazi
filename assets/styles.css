@@ -3665,3 +3665,358 @@ body {
   .topbar-actions { width: 100%; justify-content: flex-start; }
   .sec-nav-pill.is-highlight { margin-left: 0; }
 }
+
+
+/* ==========================================================================
+   旗舰三层架构升级样式（极简今日日签 · 四大痛点决策信 · 折叠专业星图）
+   严格延续柔和三色护眼体系：奶油米白(#F6EFE2/#FFFDF9) · 曲奇钴蓝(#1668B2) · 柔雾炭墨(#232A34)
+   ========================================================================== */
+
+.flagship-nav {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* 首屏四大高频痛点决策信卡片 */
+.pain-hub-card {
+  background: var(--cream-card);
+}
+
+.pain-hub-sub {
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--ink-sub);
+  line-height: 1.65;
+}
+
+.pain-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.pain-tile {
+  appearance: none;
+  border: 1.5px solid var(--line-soft);
+  background: var(--cream-soft);
+  border-radius: 20px;
+  padding: 20px 20px 18px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  font-family: inherit;
+}
+
+.pain-tile:hover {
+  transform: translateY(-2px);
+  background: var(--blue-mist);
+  border-color: var(--line-blue);
+  box-shadow: var(--shadow-hover);
+}
+
+.pain-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pain-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.pain-live-badge {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--blue-pale);
+  color: var(--blue-main);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pain-tile-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink-main);
+  margin-top: 4px;
+}
+
+.pain-tile-desc {
+  font-size: 13px;
+  color: var(--ink-sub);
+  line-height: 1.6;
+  margin: 0;
+  flex: 1;
+}
+
+.pain-tile-cta {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--blue-main);
+  margin-top: 6px;
+}
+
+/* 整月专属择吉万年历：优雅折叠条 */
+.almanac-collapse-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.almanac-collapse-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.almanac-collapse-title {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--ink-main);
+}
+
+.almanac-collapse-sub {
+  font-size: 12.5px;
+  color: var(--ink-sub);
+  margin-top: 2px;
+}
+
+/* 第二层：《专属决策信》场景切换与定制条 */
+.letter-scene-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.letter-scene-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.letter-setup-card {
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  background: var(--cream-card);
+}
+
+.letter-setup-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.letter-setup-input-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.letter-setup-input-row input {
+  flex: 1;
+  min-width: 240px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-soft);
+  background: var(--cream-soft);
+  color: var(--ink-main);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.letter-setup-input-row input:focus {
+  border-color: var(--blue-main);
+  background: var(--cream-card);
+}
+
+/* 奶油信笺卡片：《专属决策信》 */
+.decision-letter-card {
+  background: var(--cream-card);
+  border: 1.5px solid var(--line-blue);
+  border-top: 6px solid var(--blue-main);
+  border-radius: 24px;
+  padding: 28px 30px;
+  box-shadow: var(--shadow-soft);
+}
+
+.letter-paper-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  border-bottom: 1px dashed var(--line-blue);
+  margin-bottom: 22px;
+}
+
+.letter-seal-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.letter-seal-eyes {
+  flex-shrink: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(22, 104, 178, 0.16);
+}
+
+.letter-salutation {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ink-main);
+  line-height: 1.35;
+}
+
+.letter-evidence-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.letter-ev-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--cream-soft);
+  border: 1px solid var(--line-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-sub);
+}
+
+.letter-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.letter-paper-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.letter-section {
+  background: var(--cream-soft);
+  border-radius: 18px;
+  padding: 18px 22px;
+  border: 1px solid var(--line-soft);
+}
+
+.letter-section:first-child {
+  background: var(--blue-mist);
+  border-color: var(--line-blue);
+}
+
+.letter-sec-title {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--blue-main);
+  margin-bottom: 8px;
+}
+
+.letter-sec-text {
+  font-size: 14.5px;
+  color: var(--ink-main);
+  line-height: 1.85;
+}
+
+.letter-ai-stream {
+  background: var(--cream-soft);
+  border-radius: 18px;
+  padding: 22px 24px;
+  font-size: 14.8px;
+  color: var(--ink-main);
+  line-height: 1.9;
+  border: 1px solid var(--line-soft);
+}
+
+.letter-reasoning {
+  background: var(--blue-mist);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--ink-sub);
+  border: 1px solid var(--line-blue);
+}
+
+.letter-reasoning summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--blue-main);
+}
+
+.letter-paper-foot {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.letter-foot-left,
+.letter-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .flagship-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .flagship-nav .primary-nav-tab {
+    padding: 10px 8px;
+    justify-content: center;
+  }
+  .flagship-nav .nav-idx {
+    display: none;
+  }
+  .flagship-nav .nav-text small {
+    display: none;
+  }
+  .pain-grid {
+    grid-template-columns: 1fr;
+  }
+  .decision-letter-card {
+    padding: 20px 18px;
+  }
+  .letter-salutation {
+    font-size: 16.5px;
+  }
+  .almanac-collapse-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

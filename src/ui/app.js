@@ -103,8 +103,13 @@
   // 应用状态
   const state = {
     appMode: 'single',       // 'single' | 'pair'
-    activePage: 'dao',       // 'dao' | 'iching' | 'bazi' | 'ziwei' | 'pair'
-    baziSubTab: 'core',      // 'core' | 'fortune' | 'dayun'
+    activePage: 'dao',       // 'dao' | 'letter' | 'pro'
+    letterScene: 'marriage', // 'marriage' | 'career' | 'pair' | 'iching'
+    letterReality: '',       // 决策信内勾选的现实状态
+    letterPlainText: '',     // 最近一封决策信的纯文本（供一键复制/追问）
+    isStreamingLetter: false,
+    almanacExpanded: false,
+    baziSubTab: 'core',      // 'core' | 'fortune' | 'dayun' | 'ziwei'
     isEditingIntake: true,
     aiContext: 'single',     // 'single' | 'pair'
     chartView: 'simple',     // 'simple' | 'detail'
@@ -148,14 +153,41 @@
     summaryMeta: $('summaryMeta'),
     primaryNav: $('primaryNav'),
     pageDao: $('pageDao'),
-    pageIching: $('pageIching'),
-    pageBazi: $('pageBazi'),
-    pageZiwei: $('pageZiwei'),
-    pagePair: $('pagePair'),
+    pageLetter: $('pageLetter'),
+    pagePro: $('pagePro'),
     baziSubTabs: $('baziSubTabs'),
     baziSubCore: $('baziSubCore'),
     baziSubFortune: $('baziSubFortune'),
     baziSubDayun: $('baziSubDayun'),
+    baziSubZiwei: $('baziSubZiwei'),
+    painPointGrid: $('painPointGrid'),
+    painBadgeMarriage: $('painBadgeMarriage'),
+    painDescMarriage: $('painDescMarriage'),
+    painBadgeCareer: $('painBadgeCareer'),
+    painDescCareer: $('painDescCareer'),
+    painBadgePair: $('painBadgePair'),
+    painDescPair: $('painDescPair'),
+    painBadgeIching: $('painBadgeIching'),
+    painDescIching: $('painDescIching'),
+    almanacCollapseToggle: $('almanacCollapseToggle'),
+    btnToggleAlmanacLabel: $('btnToggleAlmanacLabel'),
+    almanacBodyWrap: $('almanacBodyWrap'),
+    letterSceneTabs: $('letterSceneTabs'),
+    letterStandardSetup: $('letterStandardSetup'),
+    letterRealityOptions: $('letterRealityOptions'),
+    inputLetterFocus: $('inputLetterFocus'),
+    btnGenLetterLocal: $('btnGenLetterLocal'),
+    btnGenLetterDeepSeek: $('btnGenLetterDeepSeek'),
+    letterIchingWrap: $('letterIchingWrap'),
+    letterPairWrap: $('letterPairWrap'),
+    decisionLetterCard: $('decisionLetterCard'),
+    letterSalutation: $('letterSalutation'),
+    letterEvidenceStrip: $('letterEvidenceStrip'),
+    letterSourceBadge: $('letterSourceBadge'),
+    btnUpgradeLetterAI: $('btnUpgradeLetterAI'),
+    letterBody: $('letterBody'),
+    btnCopyLetter: $('btnCopyLetter'),
+    btnLetterContinueAi: $('btnLetterContinueAi'),
     btnBaziAskAi: $('btnBaziAskAi'),
     btnZiweiShare: $('btnZiweiShare'),
     aiFab: $('aiFab'),
@@ -354,18 +386,19 @@
       .replace(/"/g, '&quot;');
   }
 
-  function copyText(text) {
+  function copyText(text, customMsg) {
+    const okMsg = customMsg || '已复制完整结构化 Prompt，可直接粘贴给 AI ☀';
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(
-        () => showToast('已复制完整结构化 Prompt，可直接粘贴给 AI ☀'),
-        () => fallbackCopy(text)
+        () => showToast(okMsg),
+        () => fallbackCopy(text, okMsg)
       );
     } else {
-      fallbackCopy(text);
+      fallbackCopy(text, okMsg);
     }
   }
 
-  function fallbackCopy(text) {
+  function fallbackCopy(text, okMsg) {
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.style.position = 'fixed';
@@ -374,9 +407,9 @@
     ta.select();
     try {
       document.execCommand('copy');
-      showToast('已复制完整结构化 Prompt ☀');
+      showToast(okMsg || '已复制内容 ☀');
     } catch (e) {
-      showToast('复制失败，请手动选中下方文本框复制');
+      showToast('复制失败，请手动选中文本框复制');
     }
     document.body.removeChild(ta);
   }
@@ -586,32 +619,52 @@
     if (el.aiWorkbench) el.aiWorkbench.classList.add('hidden');
   }
 
+  function toggleAlmanacDrawer(forceOpen) {
+    const next = typeof forceOpen === 'boolean' ? forceOpen : !state.almanacExpanded;
+    state.almanacExpanded = next;
+    if (el.almanacBodyWrap) el.almanacBodyWrap.classList.toggle('hidden', !next);
+    if (el.almanacCollapseToggle) el.almanacCollapseToggle.setAttribute('aria-expanded', next ? 'true' : 'false');
+    if (el.btnToggleAlmanacLabel) el.btnToggleAlmanacLabel.textContent = next ? '收起日历 ▴' : '展开日历 ▾';
+  }
+
   function switchMainPage(pageId) {
-    const validPages = ['dao', 'iching', 'bazi', 'ziwei', 'pair'];
-    if (!validPages.includes(pageId)) return;
-    state.activePage = pageId;
-    state.appMode = pageId === 'pair' ? 'pair' : 'single';
+    // 兼容旧路由别名，自动映射到三层旗舰架构（dao / letter / pro）
+    let target = pageId;
+    if (pageId === 'iching') {
+      target = 'letter';
+      state.letterScene = 'iching';
+    } else if (pageId === 'pair') {
+      target = 'letter';
+      state.letterScene = 'pair';
+    } else if (pageId === 'bazi') {
+      target = 'pro';
+    } else if (pageId === 'ziwei') {
+      target = 'pro';
+      state.baziSubTab = 'ziwei';
+    }
+    const validPages = ['dao', 'letter', 'pro'];
+    if (!validPages.includes(target)) return;
+    state.activePage = target;
+    state.appMode = (target === 'letter' && state.letterScene === 'pair') ? 'pair' : 'single';
 
     if (el.primaryNav) {
       el.primaryNav.querySelectorAll('.primary-nav-tab').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.page === pageId);
+        btn.classList.toggle('active', btn.dataset.page === target);
       });
     }
     const pageMap = {
       dao: el.pageDao,
-      iching: el.pageIching,
-      bazi: el.pageBazi,
-      ziwei: el.pageZiwei,
-      pair: el.pagePair
+      letter: el.pageLetter,
+      pro: el.pagePro
     };
     Object.keys(pageMap).forEach((k) => {
-      if (pageMap[k]) pageMap[k].classList.toggle('hidden', k !== pageId);
+      if (pageMap[k]) pageMap[k].classList.toggle('hidden', k !== target);
     });
 
-    if (pageId === 'pair') {
-      renderPersonASummary(state.currentChart);
-      el.inputPairYear.value = state.targetYear;
-      if (state.currentPair) switchAiContext('pair');
+    if (target === 'letter') {
+      switchLetterScene(state.letterScene || 'marriage');
+    } else if (target === 'pro') {
+      switchBaziSubTab(state.baziSubTab || 'core');
     } else if (state.currentChart && state.aiContext === 'pair') {
       switchAiContext('single');
     }
@@ -620,7 +673,7 @@
   }
 
   function switchBaziSubTab(subId) {
-    if (!['core', 'fortune', 'dayun'].includes(subId)) return;
+    if (!['core', 'fortune', 'dayun', 'ziwei'].includes(subId)) return;
     state.baziSubTab = subId;
     if (el.baziSubTabs) {
       el.baziSubTabs.querySelectorAll('.bazi-subtab').forEach((btn) => {
@@ -630,6 +683,388 @@
     if (el.baziSubCore) el.baziSubCore.classList.toggle('hidden', subId !== 'core');
     if (el.baziSubFortune) el.baziSubFortune.classList.toggle('hidden', subId !== 'fortune');
     if (el.baziSubDayun) el.baziSubDayun.classList.toggle('hidden', subId !== 'dayun');
+    if (el.baziSubZiwei) el.baziSubZiwei.classList.toggle('hidden', subId !== 'ziwei');
+  }
+
+  const LETTER_REALITY_MAP = {
+    marriage: ['目前单身', '暧昧 / 刚接触', '恋爱稳定中', '已在谈婚论嫁', '已婚磨合'],
+    career: ['在职想跳槽', '考虑转行 / 副业', '冲晋升谈薪', '求职面试中', '有点职业倦怠']
+  };
+
+  function renderPainPointCards() {
+    const chart = state.currentChart;
+    const rep = state.currentYearReport;
+    if (!chart || !rep) return;
+    const ts = rep.topicSignals || Fortune.computeTopicSignals(chart, rep);
+    const bestMar = ts.marriage.bestMonths.slice(0, 2).map((m) => m.lunarName).join('、');
+    const bestCar = rep.bestMonths.slice(0, 2).map((m) => m.lunarName).join('、');
+
+    if (el.painBadgeMarriage) el.painBadgeMarriage.textContent = `${rep.year} 动婚指数 ${ts.marriage.score}分`;
+    if (el.painDescMarriage) {
+      el.painDescMarriage.textContent = `红鸾【${ts.stars.hongLuanText}】· 最佳推进窗落在${bestMar}，拆开看能不能定下来。`;
+    }
+    if (el.painBadgeCareer) {
+      el.painBadgeCareer.textContent = rep.isSwitchYear ? `${rep.year} 换运切换年` : `${chart.analysis.patternName}`;
+    }
+    if (el.painDescCareer) {
+      el.painDescCareer.textContent = `全年顺风高光月在${bestCar}，拆开看适合冲刺、跳槽还是稳守副业。`;
+    }
+    if (el.painBadgePair) {
+      el.painBadgePair.textContent = state.currentPair
+        ? `${state.currentPair.totalScore}分 · ${state.currentPair.levelTitle.split('·')[0].trim()}`
+        : '五行互补 · 婚期同频';
+    }
+    if (el.painBadgeIching) {
+      el.painBadgeIching.textContent = (state.currentHexagram && state.currentHexagram.hex)
+        ? `${state.currentHexagram.hex.ben.name} → ${state.currentHexagram.hex.bian.name}`
+        : '静心 3 秒 · 梅花起卦';
+    }
+  }
+
+  function renderLetterRealityPills(scene) {
+    if (!el.letterRealityOptions) return;
+    const opts = LETTER_REALITY_MAP[scene] || [];
+    el.letterRealityOptions.innerHTML = opts
+      .map((item) => `<button type="button" class="reality-pill ${state.letterReality === item ? 'active' : ''}" data-lreality="${escapeHtml(item)}">${escapeHtml(item)}</button>`)
+      .join('');
+  }
+
+  function switchLetterScene(sceneId) {
+    const valid = ['marriage', 'career', 'pair', 'iching'];
+    const scene = valid.includes(sceneId) ? sceneId : 'marriage';
+    if (state.letterScene !== scene) {
+      state.letterReality = '';
+    }
+    state.letterScene = scene;
+    state.appMode = scene === 'pair' ? 'pair' : 'single';
+
+    if (el.letterSceneTabs) {
+      el.letterSceneTabs.querySelectorAll('.bazi-subtab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.letterScene === scene);
+      });
+    }
+
+    const isStd = scene === 'marriage' || scene === 'career';
+    if (el.letterStandardSetup) el.letterStandardSetup.classList.toggle('hidden', !isStd);
+    if (el.letterIchingWrap) el.letterIchingWrap.classList.toggle('hidden', scene !== 'iching');
+    if (el.letterPairWrap) el.letterPairWrap.classList.toggle('hidden', scene !== 'pair');
+    if (el.pairResultRoot) el.pairResultRoot.classList.toggle('hidden', !(scene === 'pair' && state.currentPair));
+
+    if (isStd) {
+      renderLetterRealityPills(scene);
+      if (el.inputLetterFocus) {
+        el.inputLetterFocus.placeholder = scene === 'marriage'
+          ? `补充一句你最想弄清的感情细节（选填），如：${state.targetYear}年我能不能结婚？`
+          : `补充一句你的事业纠结（选填），如：${state.targetYear}年适合跳槽还是先做副业？`;
+      }
+    }
+    if (scene === 'pair') {
+      renderPersonASummary(state.currentChart);
+      if (el.inputPairYear) el.inputPairYear.value = state.targetYear;
+      if (state.currentPair) switchAiContext('pair');
+    } else if (state.currentChart && state.aiContext === 'pair') {
+      switchAiContext('single');
+    }
+
+    renderDecisionLetter();
+  }
+
+  function composeLocalDecisionLetter(scene) {
+    const chart = state.currentChart;
+    const rep = state.currentYearReport;
+    const zw = state.currentZiWei;
+    if (!chart || !rep) return null;
+
+    const ts = rep.topicSignals || Fortune.computeTopicSignals(chart, rep);
+    const name = chart.input.name || '朋友';
+    const year = rep.year;
+    const reality = state.letterReality;
+    const customQ = el.inputLetterFocus ? el.inputLetterFocus.value.trim() : '';
+    const favText = chart.analysis.favorable.join('、');
+    const bestM = rep.bestMonths.map((m) => `${m.lunarName}（公历 ${m.solarRange}）`).join('、');
+    const warnM = rep.cautionMonths.map((m) => `${m.lunarName}（公历 ${m.solarRange}）`).join('、');
+    const evidencePills = [
+      `四柱：${chart.fourPillarsText}`,
+      `格局：${chart.analysis.patternName}`,
+      zw ? `紫微命宫：${zw.mingStarsLabel}` : '',
+      `焦点：${year} ${rep.ganZhi}年`
+    ].filter(Boolean);
+
+    if (scene === 'pair') {
+      const pair = state.currentPair;
+      if (!pair) {
+        return {
+          salutation: `致 ${name} · 《双人关系专属决策信》`,
+          evidence: evidencePills,
+          sections: [
+            {
+              title: '先填一下对方生日，这封信就会立刻为你写好',
+              body: `在上方填入对方（乙方）的出生年月日与地点，点一下「生成双人合盘与决策信」，系统会自动测算你们的五行互补流向、夫妻宫感应与 ${year} 年共同高光月份，并在这里为你生成一封直白好懂的《双人关系决策信》。`
+            }
+          ],
+          plainText: ''
+        };
+      }
+      const tsA = pair.timing.repA.topicSignals;
+      const tsB = pair.timing.repB.topicSignals;
+      const bestS = pair.timing.bestShared.map((m) => `${m.lunarName}（${m.solarRange}）`).join('、');
+      const warnS = pair.timing.warnShared.map((m) => `${m.lunarName}（${m.solarRange}）`).join('、');
+      const pairTitle = `致 ${pair.chartA.input.name} × ${pair.chartB.input.name} · 《${pair.scene.name}决策信》`;
+      const pairEv = [
+        `综合契合 ${pair.totalScore} 分`,
+        pair.levelTitle,
+        `互补：${pair.complement.tag}`,
+        `${pair.year} 年同频核验`
+      ];
+      const bothHigh = tsA && tsB && tsA.marriage.score >= 68 && tsB.marriage.score >= 68;
+      const s1 = `你们俩在【${pair.scene.name}】场景下的综合契合度为 **${pair.totalScore} 分（${pair.levelTitle}）**。${pair.levelSubtitle}`;
+      const s2 = `${pair.complement.summary} ${pair.roles.aRoleText} ${pair.roles.bRoleText} **打个生活中的比方**：就像两个人一起自驾游，${pair.complement.aToB >= pair.complement.bToA ? `${pair.chartA.input.name}更擅长给对方托底定方向，${pair.chartB.input.name}负责把具体生活热乎起来` : `${pair.chartB.input.name}自带稳住节奏的气场，能让${pair.chartA.input.name}少掉很多不必要的内耗`}——关键不是把对方改造成和自己一样，而是把各自擅长的那一半坦荡分工。`;
+      const s3 = `${pair.year} 年你们最适合一起推进大事（见家长、领证、旅行或签重要合作）的**双人共同高光月**在【${bestS}】；最容易因为一点小事拌嘴、彼此都累的**共同防躁月**在【${warnS}】。${pair.scene.id === 'love' && tsA && tsB ? `（同年动婚指数：${pair.chartA.input.name} ${tsA.marriage.score} 分 vs ${pair.chartB.input.name} ${tsB.marriage.score} 分，${bothHigh ? '两人正好站在同一条起跑线上，顺势推进很省力' : '一人偏快、一人偏稳，先对齐现实预期再定日期最稳妥'}。）` : ''}`;
+      const s4 = `《道德经》讲“和光同尘”——好的关系是互相照亮，而不是互相消耗。**今天就能做的一件小事**：把你们最近卡住的一件具体小事（比如开销、假期或沟通方式）用“我希望……”代替“你怎么总是……”，温和说透一次，默契度立刻涨一截。`;
+      const sections = [
+        { title: '一、先给你们的定心结论', body: s1 },
+        { title: '二、为什么会有这种化学反应（生活例子）', body: s2 },
+        { title: `三、${pair.year} 年精确同频窗口与防吵月`, body: s3 },
+        { title: '四、道家关系心法 & 今天就能做的小事', body: s4 }
+      ];
+      return {
+        salutation: pairTitle,
+        evidence: pairEv,
+        sections,
+        plainText: `${pairTitle}\n\n${sections.map((s) => `【${s.title}】\n${s.body.replace(/\*\*/g, '')}`).join('\n\n')}`
+      };
+    }
+
+    if (scene === 'iching') {
+      const bundle = state.currentHexagram;
+      if (!bundle || !bundle.hex) {
+        return {
+          salutation: `致 ${name} · 《眼前二选一 · 命卦合参决策信》`,
+          evidence: evidencePills,
+          sections: [
+            {
+              title: '先在上方静心 3 秒，起出你眼下这一卦',
+              body: '八字看中长期大势，易经 64 卦专门看眼前一件具体事该进还是该守。在上方写下你此刻纠结的事点「静心感应起一卦」，这里会立刻把你的卦象与八字喜用神合参，写成一封明明白白的行动决策信。'
+            }
+          ],
+          plainText: ''
+        };
+      }
+      const h = bundle.hex;
+      const sal = `致 ${name} · 《【${h.ben.name} → ${h.bian.name}】命卦合参决策信》`;
+      const ev = [
+        `本卦：${h.ben.name}`,
+        `变卦：${h.bian.name}`,
+        `体用：${h.tiYong.relation}`,
+        bundle.syncTag
+      ];
+      const s1 = `关于你所问的${h.question ? `「${h.question}」` : '这件事'}，当前定调是：**${bundle.syncTag}（${h.tiYong.relation} · ${h.tiYong.verdict}）**。${h.ben.plainMeaning}`;
+      const s2 = `**把卦象翻译成生活画面**：${h.ben.vividExample} 结合你原局喜用【${favText}】来看：${bundle.syncSummary} 事情往后演化的趋势会落到【${h.bian.name}（${h.bian.headline}）】——${h.bian.plainMeaning}（结局画面：${h.bian.vividExample}）`;
+      const s3 = `眼下这一步处在「${h.movingLineName}」，推进动作优先卡准你 ${year} 年的顺风高光月【${bestM}】去拍板或签约；如果眼下恰好赶上低压波动月【${warnM}】，就按“小步试水、先收集信息不梭哈”的节奏走，绝不吃亏。`;
+      const s4 = `${h.ben.daoQuote} **现在就能做的一件事**：把这件事拆成“最小验证动作”（比如先约一次 20 分钟坦诚对话、或先用极低成本试水一周），用真实反馈代替脑内反复内耗。`;
+      const sections = [
+        { title: '一、先给你的定心结论', body: s1 },
+        { title: '二、命卦合参与鲜明生活例子', body: s2 },
+        { title: '三、进退节奏与最佳出手时间窗', body: s3 },
+        { title: '四、道家稳心心法 & 最小行动步', body: s4 }
+      ];
+      return {
+        salutation: sal,
+        evidence: ev,
+        sections,
+        plainText: `${sal}\n\n${sections.map((s) => `【${s.title}】\n${s.body.replace(/\*\*/g, '')}`).join('\n\n')}`
+      };
+    }
+
+    if (scene === 'career') {
+      const zwCar = zw && zw.cards && zw.cards[2] ? zw.cards[2].body.replace(/\*\*/g, '') : '';
+      const yiMaM = ts.career.yiMaMonths.join('、') || bestM;
+      const guiRenM = ts.noble.guiRenMonths.join('、') || bestM;
+      const sal = `致 ${name} · 《${year} 年事业与转型专属决策信》${reality ? `（${reality}）` : ''}`;
+      const s1 = rep.isSwitchYear
+        ? `先给你一句定心话：**${year} 年是你十年大运的切换转折年，心里萌生“想换环境、想升级赛道”完全正常，不是你浮躁，而是旧跑道已经装不下现在的你了！** 结论是：**适合顺势布局升级，但切忌情绪上头裸辞，要“骑驴找马、借顺风月切入”。**`
+        : `先给你一句定心话：**${year} 年你的事业主题是「${rep.theme.headline}」（综合能量 ${rep.eval.score} 分），属于“把核心手艺做成高议价招牌”的务实年份。** ${reality ? `结合你目前处于「${reality}」，` : ''}别盲目跟风折腾，抓准 2–3 个高光月集中发力，回报率最高。`;
+      const s2 = `从八字【${chart.analysis.patternName} · ${chart.analysis.strengthLevel}】与紫微官禄宫来看：${chart.insights.career} ${zwCar} **举个鲜明的生活例子**：${rep.isSwitchYear ? '就像开车开到高速立交桥准备切新车道——先打转向灯观察后视镜（更新简历、约业内前辈喝咖啡、用副业跑通第一单），看清路况一脚油门切过去，既潇洒又零风险。' : '好比冲浪高手不会从头到尾瞎划水，而是在浪头起来的那两三个月集中谈薪、推核心项目、展示代表作，其余月份安静磨刀攒口碑。'}${customQ ? `（针对你特别关心的「${customQ}」，点右上角「✨ 用 DeepSeek 深度精写」可立刻获得一对一精细推演。）` : ''}`;
+      const s3 = `**最佳发力 / 面试谈薪 / 签约月**：【${bestM}】；驿马活跃利变动月：【${yiMaM}】；贵人相助月：【${guiRenM}】。**切忌冲动裸辞或签陌生大合同的稳守月**：【${warnM}】——这两个月遇上委屈先深呼吸，守住现金流就是赢。`;
+      const s4 = `《道德经》讲“图难于其易，为大于其细”。你的喜用能量在【${favText}】，**今天就能做的一件小事**：打开备忘录写下你过去一年最拿得出手的 3 个真实成果（带数据或结果），这就是你下一次谈薪或破局最硬的底牌。`;
+      const sections = [
+        { title: '一、先给你的定心结论', body: s1 },
+        { title: '二、底层天赋与鲜明职场例子', body: s2 },
+        { title: `三、${year} 年精确发力月与避坑月`, body: s3 },
+        { title: '四、道家稳心心法 & 今天就能做的小事', body: s4 }
+      ];
+      return {
+        salutation: sal,
+        evidence: [...evidencePills, `驿马：${ts.stars.yiMaText}`],
+        sections,
+        plainText: `${sal}\n\n${sections.map((s) => `【${s.title}】\n${s.body.replace(/\*\*/g, '')}`).join('\n\n')}`
+      };
+    }
+
+    // 默认 scene === 'marriage'
+    const zwLove = zw && zw.cards && zw.cards[1] ? zw.cards[1].body.replace(/\*\*/g, '') : '';
+    const bestMar = ts.marriage.bestMonths.map((m) => `${m.lunarName}（公历 ${m.solarRange}，${m.reasons.join('/')}）`).join('、');
+    const warnMar = ts.marriage.cautionMonths.map((m) => `${m.lunarName}（公历 ${m.solarRange}，${m.reasons.join('/')}）`).join('、');
+    const sal = `致 ${name} · 《${year} 年感情与婚期专属决策信》${reality ? `（${reality}）` : ''}`;
+    const s1 = `先给你一颗定心丸：**${year} 年你的年度动婚与情感推进指数为 ${ts.marriage.score} 分**——${ts.marriage.verdict}${reality ? ` 结合你当下正处于「${reality}」阶段，` : ''}节奏的核心不是“赶年份”，而是卡准高光窗口、把现实底线温柔聊透。`;
+    const s2 = `底层信号核验：${ts.marriage.dayPalaceDesc}；本年关键信号包括：${ts.marriage.signals.slice(0, 2).join('；')}。紫微夫妻宫参照：${zwLove || '重长期踏实与情绪稳定。'} **举个鲜明的生活例子**：${ts.marriage.blockers.length > 0 ? `这就像两个本来很合适的人一起装修新家——大方向都没错，但容易在预算、彩礼、谁让步一步这些细节上突然上火（本年需留意：${ts.marriage.blockers[0]}）。提前把底线心平气和摊开讲，比冷战猜心思管用十倍！` : '就像一路顺风绿灯：有伴侣的非常适合把见家长、拍婚纱照或领证排进高光月份；单身的别闷在家里刷手机，多去兴趣圈、朋友小聚，极容易遇见聊得来且务实的靠谱人。'}${customQ ? `（针对你特别想问的「${customQ}」，点右上角「✨ 用 DeepSeek 深度精写」可立刻展开逐条深聊。）` : ''}`;
+    const s3 = `**${year} 年最佳告白 / 见家长 / 领证高光窗口**：【${bestMar}】；**最容易嘴硬翻旧账、务必先冷静 10 分钟的防吵避坑月**：【${warnMar}】。`;
+    const s4 = `《道德经》讲“柔弱胜刚强”——在亲密关系里，最迷人的力量从来不是赢了争吵，而是既知道自己底线在哪、又愿意用温和的方式表达需要。**今天就能做的一件小事**：把你在一段长期关系里最看重的 3 条硬标准（比如情绪稳定、消费观一致、遇事不冷战）清晰写下来，心里有尺，选人就不慌。`;
+    const sections = [
+      { title: '一、先给你的定心结论', body: s1 },
+      { title: '二、八字 × 紫微底层原因与生活例子', body: s2 },
+      { title: `三、${year} 年精确婚喜窗口与防吵月`, body: s3 },
+      { title: '四、道家稳心心法 & 今天就能做的小事', body: s4 }
+    ];
+    return {
+      salutation: sal,
+      evidence: [...evidencePills, `红鸾:${ts.stars.hongLuanText} 天喜:${ts.stars.tianXiText}`, `动婚指数 ${ts.marriage.score}分`],
+      sections,
+      plainText: `${sal}\n\n${sections.map((s) => `【${s.title}】\n${s.body.replace(/\*\*/g, '')}`).join('\n\n')}`
+    };
+  }
+
+  function renderDecisionLetter() {
+    if (!el.letterBody || !state.currentChart) return;
+    const data = composeLocalDecisionLetter(state.letterScene || 'marriage');
+    if (!data) return;
+    state.letterPlainText = data.plainText || '';
+    if (el.letterSalutation) el.letterSalutation.textContent = data.salutation;
+    if (el.letterEvidenceStrip) {
+      el.letterEvidenceStrip.innerHTML = data.evidence
+        .map((p) => `<span class="letter-ev-pill">${escapeHtml(p)}</span>`)
+        .join('');
+    }
+    if (el.letterSourceBadge) {
+      el.letterSourceBadge.textContent = '☀ 本地四维引擎即刻生成';
+      el.letterSourceBadge.classList.remove('is-llm');
+    }
+    el.letterBody.innerHTML = data.sections
+      .map(
+        (sec) => `
+        <div class="letter-section">
+          <h4 class="letter-sec-title">${escapeHtml(sec.title)}</h4>
+          <div class="letter-sec-text">${formatMarkdownLite(sec.body)}</div>
+        </div>`
+      )
+      .join('');
+  }
+
+  async function upgradeDecisionLetterWithAI() {
+    if (!state.currentChart || !state.currentYearReport || state.isStreamingLetter) return;
+    const scene = state.letterScene || 'marriage';
+    if (scene === 'pair' && !state.currentPair) {
+      showToast('请先在上方填写乙方生辰并生成双人合盘，再由 DeepSeek 精写决策信');
+      return;
+    }
+    if (scene === 'iching' && !(state.currentHexagram && state.currentHexagram.hex)) {
+      showToast('请先在上方静心起一卦，再由 DeepSeek 精写命卦合参决策信');
+      return;
+    }
+
+    const cfg = loadAiConfig();
+    const hasCustomKey = Boolean(cfg.apiKey && cfg.baseUrl && cfg.model);
+    const useHostedServer = !hasCustomKey && state.hostedAi.enabled;
+    if (!hasCustomKey && !useHostedServer) {
+      openAiDrawer(scene === 'pair' ? 'pair' : 'single');
+      if (el.apiConfigDrawer) el.apiConfigDrawer.classList.remove('hidden');
+      showToast('请先在右侧填入你的 DeepSeek Key（或在云端版输入邀请码）即可深度精写这封信 ✨');
+      return;
+    }
+    if (useHostedServer && state.hostedAi.needCode) {
+      const code = el.inputAccessCode ? el.inputAccessCode.value.trim() : '';
+      if (!code) {
+        const entered = window.prompt('请输入好友测试邀请码（如站长提供的口令）以启用云端 DeepSeek 深度精写：', '');
+        if (!entered || !entered.trim()) {
+          showToast('未输入邀请码，已保留本地四维决策信');
+          return;
+        }
+        if (el.inputAccessCode) el.inputAccessCode.value = entered.trim();
+        try { localStorage.setItem(STORAGE_ACCESS_CODE_KEY, entered.trim()); } catch (e) {}
+      }
+    }
+
+    const activeModel = hasCustomKey ? cfg.model.trim() : (state.hostedAi.defaultModel || 'deepseek-chat');
+    const customQ = el.inputLetterFocus ? el.inputLetterFocus.value.trim() : '';
+    const sceneLabelMap = { marriage: '感情与婚期决策', career: '事业跳槽与财务规划', pair: '双人关系与合盘决策', iching: '眼前二选一与命卦合参' };
+    const topicCtx = {
+      topicId: scene === 'career' ? 'career' : scene === 'marriage' ? 'marriage' : 'general',
+      topicLabel: sceneLabelMap[scene] || '个人核心决策',
+      realityStatus: state.letterReality || ''
+    };
+    const isPair = scene === 'pair';
+    const systemPrompt = isPair
+      ? Synastry.buildPairSystemPrompt(state.currentPair, topicCtx, state.currentHexagram)
+      : Fortune.buildSystemPrompt(state.currentChart, state.currentYearReport, topicCtx, state.currentHexagram, state.currentZiWei);
+
+    const userPrompt = [
+      `请以“致 ${state.currentChart.input.name} 的《${state.targetYear}年${sceneLabelMap[scene]}专属决策信》”的形式，给我写一封温暖清醒、不端架子、一看就懂的长信（约 800–1200 字）。`,
+      state.letterReality ? `我目前的真实处境是：【${state.letterReality}】。` : '',
+      customQ ? `我此刻最想弄清的具体问题是：【${customQ}】。` : '',
+      `请严格按四段结构输出：`,
+      `1. **一、先给你的定心结论**（直给判断，不和稀泥）`,
+      `2. **二、为什么会这样（附 2 个极其鲜明的日常生活例子）**（结合八字/紫微/卦象或合盘数据翻译成大白话）`,
+      `3. **三、精确到公历月份的时间窗**（明确点出顺风推进月与务必稳守的避坑月）`,
+      `4. **四、道家稳心心法 & 今天就能做的 1 件具体小事**`
+    ].filter(Boolean).join('\n');
+
+    state.isStreamingLetter = true;
+    if (el.btnUpgradeLetterAI) el.btnUpgradeLetterAI.disabled = true;
+    if (el.btnGenLetterDeepSeek) el.btnGenLetterDeepSeek.disabled = true;
+    if (el.letterSourceBadge) {
+      el.letterSourceBadge.textContent = `✨ ${activeModel} 正在为你亲笔撰写决策信…`;
+      el.letterSourceBadge.classList.add('is-llm');
+    }
+    el.letterBody.innerHTML = `<div class="letter-ai-stream">正在结合你的真太阳时星图、紫微宫位与流月数据为你逐字撰写，请稍候…</div>`;
+
+    const controller = new AbortController();
+    let accContent = '';
+    let accReasoning = '';
+    try {
+      const payload = {
+        model: activeModel,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
+        ],
+        stream: true
+      };
+      if (!activeModel.toLowerCase().includes('reasoner')) payload.temperature = 0.7;
+
+      let rafPending = false;
+      const paintStream = () => {
+        const reasonHtml = accReasoning
+          ? `<details class="letter-reasoning"><summary>🧠 查看 ${escapeHtml(activeModel)} 推演思考过程</summary><div>${formatMarkdownLite(accReasoning)}</div></details>`
+          : '';
+        el.letterBody.innerHTML = `${reasonHtml}<div class="letter-ai-stream">${formatMarkdownLite(accContent || '正在落笔…')}</div>`;
+      };
+
+      await callLLMStream(cfg, payload, controller.signal, (cDelta, rDelta) => {
+        if (rDelta) accReasoning += rDelta;
+        if (cDelta) accContent += cDelta;
+        if (!rafPending) {
+          rafPending = true;
+          requestAnimationFrame(() => {
+            rafPending = false;
+            paintStream();
+          });
+        }
+      }, useHostedServer);
+
+      paintStream();
+      state.letterPlainText = `${el.letterSalutation ? el.letterSalutation.textContent : ''}\n\n${accContent}`;
+      if (el.letterSourceBadge) {
+        el.letterSourceBadge.textContent = `✨ 已由 ${activeModel} 深度精写完成`;
+      }
+      showToast('《专属决策信》已由 DeepSeek 精写完成 ✉');
+    } catch (err) {
+      showToast(`精写未完成（${err.message || '请检查邀请码或网络'}），已为你保留本地决策信`);
+      renderDecisionLetter();
+    } finally {
+      state.isStreamingLetter = false;
+      if (el.btnUpgradeLetterAI) el.btnUpgradeLetterAI.disabled = false;
+      if (el.btnGenLetterDeepSeek) el.btnGenLetterDeepSeek.disabled = false;
+    }
   }
 
   function updateVisibilityStates() {
@@ -647,7 +1082,7 @@
     }
 
     if (el.pairEmptyState) el.pairEmptyState.classList.toggle('hidden', hasPair);
-    if (el.pairResultRoot) el.pairResultRoot.classList.toggle('hidden', !hasPair);
+    if (el.pairResultRoot) el.pairResultRoot.classList.toggle('hidden', !(hasPair && state.letterScene === 'pair'));
 
     if (el.aiFab) el.aiFab.classList.toggle('hidden', !showWorkspace);
     if (el.aiFabBadge) {
@@ -777,6 +1212,8 @@
     renderFortune(chart, yearReport);
     renderAlmanacSection(chart, yearReport);
     renderZiWeiSection(chart);
+    renderPainPointCards();
+    renderDecisionLetter();
     renderAIPrompt(chart, yearReport);
   }
 
@@ -1254,12 +1691,16 @@
     if (!state.currentHexagram || !state.currentHexagram.hex) {
       el.ichingResultBox.classList.add('hidden');
       if (el.btnClearHex) el.btnClearHex.classList.add('hidden');
+      renderPainPointCards();
+      if (state.letterScene === 'iching') renderDecisionLetter();
       return;
     }
     const bundle = state.currentHexagram;
     const h = bundle.hex;
     if (el.btnClearHex) el.btnClearHex.classList.remove('hidden');
     el.ichingResultBox.classList.remove('hidden');
+    renderPainPointCards();
+    if (state.letterScene === 'iching') renderDecisionLetter();
 
     el.ichingResultBox.innerHTML = `
       <div class="hex-trio-grid">
@@ -1765,7 +2206,7 @@
       el.accessCodeBar.classList.add('hidden');
       if (el.llmGentleHint) el.llmGentleHint.classList.add('hidden');
     } else if (state.hostedAi.enabled) {
-      el.aiModeBadge.textContent = `✨ 向阳 AI 已就绪（${state.hostedAi.defaultModel} · 免配置）`;
+      el.aiModeBadge.textContent = `✨ 和光 AI 已就绪（${state.hostedAi.defaultModel} · 免配置）`;
       el.aiModeBadge.classList.add('is-llm');
       el.accessCodeBar.classList.toggle('hidden', !state.hostedAi.needCode);
       if (el.llmGentleHint) el.llmGentleHint.classList.add('hidden');
@@ -2400,6 +2841,8 @@
       const pair = Synastry.analyzePair(state.currentChart, chartB, state.pairScene, pairYear);
       state.currentPair = pair;
       renderPairAll(pair);
+      renderPainPointCards();
+      if (state.letterScene === 'pair') renderDecisionLetter();
       updateVisibilityStates();
       if (state.aiContext === 'pair') {
         refreshPromptPreview(el.inputAiQuestion.value);
@@ -2883,7 +3326,7 @@
         if (runCalculation(false)) {
           switchMainPage('dao');
           switchBaziSubTab('core');
-          showToast('星图已展开 ☀ 按上方 5 个清晰页面逐幕探索吧');
+          showToast('和光星图已展开 ☀ 先看今日 30 秒日签，或直接拆开四大痛点决策信');
         }
       });
     });
@@ -2936,7 +3379,7 @@
 
     // 右下角悬浮 AI 按钮 & 侧滑抽屉开关
     if (el.aiFab) {
-      el.aiFab.addEventListener('click', () => openAiDrawer(state.activePage === 'pair' && state.currentPair ? 'pair' : 'single'));
+      el.aiFab.addEventListener('click', () => openAiDrawer(state.activePage === 'letter' && state.letterScene === 'pair' && state.currentPair ? 'pair' : 'single'));
     }
     if (el.aiDrawerBackdrop) {
       el.aiDrawerBackdrop.addEventListener('click', closeAiDrawer);
@@ -2955,6 +3398,85 @@
       });
     }
 
+    // 首屏四大痛点决策卡片点击直达《专属决策信》对应场景
+    if (el.painPointGrid) {
+      el.painPointGrid.addEventListener('click', (e) => {
+        const tile = e.target.closest('[data-open-letter]');
+        if (!tile) return;
+        state.letterScene = tile.dataset.openLetter;
+        switchMainPage('letter');
+      });
+    }
+
+    // 整月万年历折叠/展开开关
+    if (el.almanacCollapseToggle) {
+      el.almanacCollapseToggle.addEventListener('click', () => toggleAlmanacDrawer());
+      el.almanacCollapseToggle.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleAlmanacDrawer();
+        }
+      });
+    }
+
+    // 第二层《专属决策信》四大场景切换、现实状态勾选、本地生成与 DeepSeek 深度精写
+    if (el.letterSceneTabs) {
+      el.letterSceneTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-letter-scene]');
+        if (!tab) return;
+        switchLetterScene(tab.dataset.letterScene);
+      });
+    }
+    if (el.letterRealityOptions) {
+      el.letterRealityOptions.addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-lreality]');
+        if (!pill) return;
+        const val = pill.dataset.lreality;
+        state.letterReality = state.letterReality === val ? '' : val;
+        renderLetterRealityPills(state.letterScene);
+        renderDecisionLetter();
+      });
+    }
+    if (el.btnGenLetterLocal) {
+      el.btnGenLetterLocal.addEventListener('click', () => {
+        renderDecisionLetter();
+        showToast('已更新你的《专属决策信》 ✉');
+      });
+    }
+    if (el.btnGenLetterDeepSeek) {
+      el.btnGenLetterDeepSeek.addEventListener('click', upgradeDecisionLetterWithAI);
+    }
+    if (el.btnUpgradeLetterAI) {
+      el.btnUpgradeLetterAI.addEventListener('click', upgradeDecisionLetterWithAI);
+    }
+    if (el.btnCopyLetter) {
+      el.btnCopyLetter.addEventListener('click', () => {
+        if (!state.letterPlainText) {
+          showToast('当前还没有可复制的决策信内容');
+          return;
+        }
+        copyText(state.letterPlainText, '整封《专属决策信》已复制 📋');
+      });
+    }
+    if (el.btnLetterContinueAi) {
+      el.btnLetterContinueAi.addEventListener('click', () => {
+        const sc = state.letterScene;
+        if (sc === 'pair' && state.currentPair) {
+          openAiDrawer('pair');
+        } else {
+          if (sc === 'marriage' || sc === 'career') {
+            selectGuidedTopic(sc, false);
+            if (state.letterReality) state.realityStatus = state.letterReality;
+          }
+          openAiDrawer('single');
+        }
+        const focusText = el.inputLetterFocus ? el.inputLetterFocus.value.trim() : '';
+        if (focusText && el.inputAiQuestion) {
+          el.inputAiQuestion.value = focusText;
+        }
+      });
+    }
+
     // 首屏道家养气卡内部快捷跳转
     if (el.daoFrontBody) {
       el.daoFrontBody.addEventListener('click', (e) => {
@@ -2963,6 +3485,7 @@
           updateVisibilityStates();
           el.inputYear.focus();
         } else if (e.target.closest('#btnFrontToAlmanac')) {
+          toggleAlmanacDrawer(true);
           const alm = document.getElementById('secAlmanac');
           if (alm) alm.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
