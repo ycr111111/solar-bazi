@@ -103,10 +103,11 @@
   // 应用状态
   const state = {
     appMode: 'single',       // 'single' | 'pair'
-    activePage: 'dao',       // 'dao' | 'letter' | 'pro'
-    letterScene: 'marriage', // 'marriage' | 'career' | 'pair' | 'iching'
+    activePage: 'dao',       // 'dao' | 'iching' | 'letter' | 'pro'
+    letterScene: 'marriage', // 'marriage' | 'career' | 'pair'
     letterReality: '',       // 决策信内勾选的现实状态
     letterPlainText: '',     // 最近一封决策信的纯文本（供一键复制/追问）
+    ichingLetterPlainText: '', // 易经64卦页命卦决策信纯文本
     isStreamingLetter: false,
     almanacExpanded: false,
     baziSubTab: 'core',      // 'core' | 'fortune' | 'dayun' | 'ziwei'
@@ -153,8 +154,18 @@
     summaryMeta: $('summaryMeta'),
     primaryNav: $('primaryNav'),
     pageDao: $('pageDao'),
+    pageIching: $('pageIching'),
     pageLetter: $('pageLetter'),
     pagePro: $('pagePro'),
+    ichingLetterCard: $('ichingLetterCard'),
+    ichingLetterSalutation: $('ichingLetterSalutation'),
+    ichingLetterEvidenceStrip: $('ichingLetterEvidenceStrip'),
+    ichingLetterSourceBadge: $('ichingLetterSourceBadge'),
+    btnGenIchingLetterLocal: $('btnGenIchingLetterLocal'),
+    btnUpgradeIchingLetterAI: $('btnUpgradeIchingLetterAI'),
+    ichingLetterBody: $('ichingLetterBody'),
+    btnCopyIchingLetter: $('btnCopyIchingLetter'),
+    btnIchingLetterContinueAi: $('btnIchingLetterContinueAi'),
     baziSubTabs: $('baziSubTabs'),
     baziSubCore: $('baziSubCore'),
     baziSubFortune: $('baziSubFortune'),
@@ -178,7 +189,6 @@
     inputLetterFocus: $('inputLetterFocus'),
     btnGenLetterLocal: $('btnGenLetterLocal'),
     btnGenLetterDeepSeek: $('btnGenLetterDeepSeek'),
-    letterIchingWrap: $('letterIchingWrap'),
     letterPairWrap: $('letterPairWrap'),
     decisionLetterCard: $('decisionLetterCard'),
     letterSalutation: $('letterSalutation'),
@@ -628,12 +638,9 @@
   }
 
   function switchMainPage(pageId) {
-    // 兼容旧路由别名，自动映射到三层旗舰架构（dao / letter / pro）
+    // 旗舰四栏架构（dao / iching / letter / pro），同时兼容旧路由别名
     let target = pageId;
-    if (pageId === 'iching') {
-      target = 'letter';
-      state.letterScene = 'iching';
-    } else if (pageId === 'pair') {
+    if (pageId === 'pair') {
       target = 'letter';
       state.letterScene = 'pair';
     } else if (pageId === 'bazi') {
@@ -642,7 +649,7 @@
       target = 'pro';
       state.baziSubTab = 'ziwei';
     }
-    const validPages = ['dao', 'letter', 'pro'];
+    const validPages = ['dao', 'iching', 'letter', 'pro'];
     if (!validPages.includes(target)) return;
     state.activePage = target;
     state.appMode = (target === 'letter' && state.letterScene === 'pair') ? 'pair' : 'single';
@@ -654,6 +661,7 @@
     }
     const pageMap = {
       dao: el.pageDao,
+      iching: el.pageIching,
       letter: el.pageLetter,
       pro: el.pagePro
     };
@@ -661,7 +669,10 @@
       if (pageMap[k]) pageMap[k].classList.toggle('hidden', k !== target);
     });
 
-    if (target === 'letter') {
+    if (target === 'iching') {
+      renderIchingDecisionLetter();
+      if (state.currentChart && state.aiContext === 'pair') switchAiContext('single');
+    } else if (target === 'letter') {
       switchLetterScene(state.letterScene || 'marriage');
     } else if (target === 'pro') {
       switchBaziSubTab(state.baziSubTab || 'core');
@@ -730,7 +741,11 @@
   }
 
   function switchLetterScene(sceneId) {
-    const valid = ['marriage', 'career', 'pair', 'iching'];
+    if (sceneId === 'iching') {
+      switchMainPage('iching');
+      return;
+    }
+    const valid = ['marriage', 'career', 'pair'];
     const scene = valid.includes(sceneId) ? sceneId : 'marriage';
     if (state.letterScene !== scene) {
       state.letterReality = '';
@@ -746,7 +761,6 @@
 
     const isStd = scene === 'marriage' || scene === 'career';
     if (el.letterStandardSetup) el.letterStandardSetup.classList.toggle('hidden', !isStd);
-    if (el.letterIchingWrap) el.letterIchingWrap.classList.toggle('hidden', scene !== 'iching');
     if (el.letterPairWrap) el.letterPairWrap.classList.toggle('hidden', scene !== 'pair');
     if (el.pairResultRoot) el.pairResultRoot.classList.toggle('hidden', !(scene === 'pair' && state.currentPair));
 
@@ -950,14 +964,51 @@
       .join('');
   }
 
-  async function upgradeDecisionLetterWithAI() {
+  function renderIchingDecisionLetter() {
+    if (!el.ichingLetterCard || !el.ichingLetterBody) return;
+    const hasHex = Boolean(state.currentHexagram && state.currentHexagram.hex);
+    if (!hasHex || !state.currentChart || !state.currentYearReport) {
+      el.ichingLetterCard.classList.add('hidden');
+      state.ichingLetterPlainText = '';
+      return;
+    }
+    const data = composeLocalDecisionLetter('iching');
+    if (!data) {
+      el.ichingLetterCard.classList.add('hidden');
+      return;
+    }
+    el.ichingLetterCard.classList.remove('hidden');
+    state.ichingLetterPlainText = data.plainText || '';
+    if (el.ichingLetterSalutation) el.ichingLetterSalutation.textContent = data.salutation;
+    if (el.ichingLetterEvidenceStrip) {
+      el.ichingLetterEvidenceStrip.innerHTML = data.evidence
+        .map((p) => `<span class="letter-ev-pill">${escapeHtml(p)}</span>`)
+        .join('');
+    }
+    if (el.ichingLetterSourceBadge) {
+      el.ichingLetterSourceBadge.textContent = '☀ 本地命卦合参即刻生成';
+      el.ichingLetterSourceBadge.classList.remove('is-llm');
+    }
+    el.ichingLetterBody.innerHTML = data.sections
+      .map(
+        (sec) => `
+        <div class="letter-section">
+          <h4 class="letter-sec-title">${escapeHtml(sec.title)}</h4>
+          <div class="letter-sec-text">${formatMarkdownLite(sec.body)}</div>
+        </div>`
+      )
+      .join('');
+  }
+
+  async function upgradeDecisionLetterWithAI(forcedScene) {
     if (!state.currentChart || !state.currentYearReport || state.isStreamingLetter) return;
-    const scene = state.letterScene || 'marriage';
+    const scene = (typeof forcedScene === 'string' && forcedScene) ? forcedScene : (state.letterScene || 'marriage');
+    const isIching = scene === 'iching';
     if (scene === 'pair' && !state.currentPair) {
       showToast('请先在上方填写乙方生辰并生成双人合盘，再由 DeepSeek 精写决策信');
       return;
     }
-    if (scene === 'iching' && !(state.currentHexagram && state.currentHexagram.hex)) {
+    if (isIching && !(state.currentHexagram && state.currentHexagram.hex)) {
       showToast('请先在上方静心起一卦，再由 DeepSeek 精写命卦合参决策信');
       return;
     }
@@ -985,12 +1036,14 @@
     }
 
     const activeModel = hasCustomKey ? cfg.model.trim() : (state.hostedAi.defaultModel || 'deepseek-chat');
-    const customQ = el.inputLetterFocus ? el.inputLetterFocus.value.trim() : '';
+    const customQ = isIching
+      ? ((state.currentHexagram && state.currentHexagram.hex && state.currentHexagram.hex.question) || '')
+      : (el.inputLetterFocus ? el.inputLetterFocus.value.trim() : '');
     const sceneLabelMap = { marriage: '感情与婚期决策', career: '事业跳槽与财务规划', pair: '双人关系与合盘决策', iching: '眼前二选一与命卦合参' };
     const topicCtx = {
       topicId: scene === 'career' ? 'career' : scene === 'marriage' ? 'marriage' : 'general',
       topicLabel: sceneLabelMap[scene] || '个人核心决策',
-      realityStatus: state.letterReality || ''
+      realityStatus: isIching ? '' : (state.letterReality || '')
     };
     const isPair = scene === 'pair';
     const systemPrompt = isPair
@@ -999,7 +1052,7 @@
 
     const userPrompt = [
       `请以“致 ${state.currentChart.input.name} 的《${state.targetYear}年${sceneLabelMap[scene]}专属决策信》”的形式，给我写一封温暖清醒、不端架子、一看就懂的长信（约 800–1200 字）。`,
-      state.letterReality ? `我目前的真实处境是：【${state.letterReality}】。` : '',
+      !isIching && state.letterReality ? `我目前的真实处境是：【${state.letterReality}】。` : '',
       customQ ? `我此刻最想弄清的具体问题是：【${customQ}】。` : '',
       `请严格按四段结构输出：`,
       `1. **一、先给你的定心结论**（直给判断，不和稀泥）`,
@@ -1008,14 +1061,20 @@
       `4. **四、道家稳心心法 & 今天就能做的 1 件具体小事**`
     ].filter(Boolean).join('\n');
 
+    const targetBody = isIching ? el.ichingLetterBody : el.letterBody;
+    const targetBadge = isIching ? el.ichingLetterSourceBadge : el.letterSourceBadge;
+    const targetSal = isIching ? el.ichingLetterSalutation : el.letterSalutation;
+    if (isIching && el.ichingLetterCard) el.ichingLetterCard.classList.remove('hidden');
+
     state.isStreamingLetter = true;
     if (el.btnUpgradeLetterAI) el.btnUpgradeLetterAI.disabled = true;
     if (el.btnGenLetterDeepSeek) el.btnGenLetterDeepSeek.disabled = true;
-    if (el.letterSourceBadge) {
-      el.letterSourceBadge.textContent = `✨ ${activeModel} 正在为你亲笔撰写决策信…`;
-      el.letterSourceBadge.classList.add('is-llm');
+    if (el.btnUpgradeIchingLetterAI) el.btnUpgradeIchingLetterAI.disabled = true;
+    if (targetBadge) {
+      targetBadge.textContent = `✨ ${activeModel} 正在为你亲笔撰写决策信…`;
+      targetBadge.classList.add('is-llm');
     }
-    el.letterBody.innerHTML = `<div class="letter-ai-stream">正在结合你的真太阳时星图、紫微宫位与流月数据为你逐字撰写，请稍候…</div>`;
+    targetBody.innerHTML = `<div class="letter-ai-stream">正在结合你的真太阳时星图、紫微宫位${isIching ? '与当下 64 卦象' : '与流月数据'}为你逐字撰写，请稍候…</div>`;
 
     const controller = new AbortController();
     let accContent = '';
@@ -1036,7 +1095,7 @@
         const reasonHtml = accReasoning
           ? `<details class="letter-reasoning"><summary>🧠 查看 ${escapeHtml(activeModel)} 推演思考过程</summary><div>${formatMarkdownLite(accReasoning)}</div></details>`
           : '';
-        el.letterBody.innerHTML = `${reasonHtml}<div class="letter-ai-stream">${formatMarkdownLite(accContent || '正在落笔…')}</div>`;
+        targetBody.innerHTML = `${reasonHtml}<div class="letter-ai-stream">${formatMarkdownLite(accContent || '正在落笔…')}</div>`;
       };
 
       await callLLMStream(cfg, payload, controller.signal, (cDelta, rDelta) => {
@@ -1052,18 +1111,22 @@
       }, useHostedServer);
 
       paintStream();
-      state.letterPlainText = `${el.letterSalutation ? el.letterSalutation.textContent : ''}\n\n${accContent}`;
-      if (el.letterSourceBadge) {
-        el.letterSourceBadge.textContent = `✨ 已由 ${activeModel} 深度精写完成`;
+      const finalPlain = `${targetSal ? targetSal.textContent : ''}\n\n${accContent}`;
+      if (isIching) state.ichingLetterPlainText = finalPlain;
+      else state.letterPlainText = finalPlain;
+      if (targetBadge) {
+        targetBadge.textContent = `✨ 已由 ${activeModel} 深度精写完成`;
       }
       showToast('《专属决策信》已由 DeepSeek 精写完成 ✉');
     } catch (err) {
       showToast(`精写未完成（${err.message || '请检查邀请码或网络'}），已为你保留本地决策信`);
-      renderDecisionLetter();
+      if (isIching) renderIchingDecisionLetter();
+      else renderDecisionLetter();
     } finally {
       state.isStreamingLetter = false;
       if (el.btnUpgradeLetterAI) el.btnUpgradeLetterAI.disabled = false;
       if (el.btnGenLetterDeepSeek) el.btnGenLetterDeepSeek.disabled = false;
+      if (el.btnUpgradeIchingLetterAI) el.btnUpgradeIchingLetterAI.disabled = false;
     }
   }
 
@@ -1129,6 +1192,7 @@
     state.selectedZiWeiBranch = null;
     state.isEditingIntake = true;
     if (el.ichingResultBox) el.ichingResultBox.classList.add('hidden');
+    if (el.ichingLetterCard) el.ichingLetterCard.classList.add('hidden');
     if (el.btnClearHex) el.btnClearHex.classList.add('hidden');
     if (el.sharedViewBanner) el.sharedViewBanner.classList.add('hidden');
     updateAttachedHexUI();
@@ -1214,6 +1278,7 @@
     renderZiWeiSection(chart);
     renderPainPointCards();
     renderDecisionLetter();
+    renderIchingDecisionLetter();
     renderAIPrompt(chart, yearReport);
   }
 
@@ -1692,7 +1757,7 @@
       el.ichingResultBox.classList.add('hidden');
       if (el.btnClearHex) el.btnClearHex.classList.add('hidden');
       renderPainPointCards();
-      if (state.letterScene === 'iching') renderDecisionLetter();
+      renderIchingDecisionLetter();
       return;
     }
     const bundle = state.currentHexagram;
@@ -1700,7 +1765,7 @@
     if (el.btnClearHex) el.btnClearHex.classList.remove('hidden');
     el.ichingResultBox.classList.remove('hidden');
     renderPainPointCards();
-    if (state.letterScene === 'iching') renderDecisionLetter();
+    renderIchingDecisionLetter();
 
     el.ichingResultBox.innerHTML = `
       <div class="hex-trio-grid">
@@ -1748,9 +1813,13 @@
 
       <div class="hex-cta-bar">
         <span>起卦依据：${h.methodLabel}${h.question ? ` ｜ 所问：${escapeHtml(h.question)}` : ''}</span>
-        ${state.currentChart
-          ? `<button type="button" class="btn btn-sun btn-sm" id="btnAskAiWithHex">✨ 带着这一卦去问 AI 顾问（命卦合参深聊） →</button>`
-          : `<button type="button" class="btn btn-sun-outline btn-sm" id="btnHexToInput">往下填生辰，升级「八字 × 易经」命卦合参 ↓</button>`}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${state.currentChart
+            ? `<button type="button" class="btn btn-sun-outline btn-sm" id="btnScrollIchingLetter">✉ 查看下方《命卦决策信》</button>
+               <button type="button" class="btn btn-sun btn-sm" id="btnCastToDeepSeekLetter">✨ DeepSeek 深度精写决策信</button>
+               <button type="button" class="btn btn-soft btn-sm" id="btnAskAiWithHex">💬 带着这一卦问 AI →</button>`
+            : `<button type="button" class="btn btn-sun-outline btn-sm" id="btnHexToInput">往下填生辰，升级「八字 × 易经」命卦合参 ↓</button>`}
+        </div>
       </div>
     `;
   }
@@ -3398,12 +3467,17 @@
       });
     }
 
-    // 首屏四大痛点决策卡片点击直达《专属决策信》对应场景
+    // 首屏四大痛点决策卡片点击直达对应页面（眼前起卦直达第 2 栏易经 64 卦，其余直达第 3 栏专属决策信）
     if (el.painPointGrid) {
       el.painPointGrid.addEventListener('click', (e) => {
         const tile = e.target.closest('[data-open-letter]');
         if (!tile) return;
-        state.letterScene = tile.dataset.openLetter;
+        const targetScene = tile.dataset.openLetter;
+        if (targetScene === 'iching') {
+          switchMainPage('iching');
+          return;
+        }
+        state.letterScene = targetScene;
         switchMainPage('letter');
       });
     }
@@ -3444,10 +3518,39 @@
       });
     }
     if (el.btnGenLetterDeepSeek) {
-      el.btnGenLetterDeepSeek.addEventListener('click', upgradeDecisionLetterWithAI);
+      el.btnGenLetterDeepSeek.addEventListener('click', () => upgradeDecisionLetterWithAI());
     }
     if (el.btnUpgradeLetterAI) {
-      el.btnUpgradeLetterAI.addEventListener('click', upgradeDecisionLetterWithAI);
+      el.btnUpgradeLetterAI.addEventListener('click', () => upgradeDecisionLetterWithAI());
+    }
+    if (el.btnGenIchingLetterLocal) {
+      el.btnGenIchingLetterLocal.addEventListener('click', () => {
+        renderIchingDecisionLetter();
+        showToast('已刷新本地《命卦合参决策信》 ✉');
+      });
+    }
+    if (el.btnUpgradeIchingLetterAI) {
+      el.btnUpgradeIchingLetterAI.addEventListener('click', () => upgradeDecisionLetterWithAI('iching'));
+    }
+    if (el.btnCopyIchingLetter) {
+      el.btnCopyIchingLetter.addEventListener('click', () => {
+        if (!state.ichingLetterPlainText) {
+          showToast('当前还没有可复制的命卦决策信');
+          return;
+        }
+        copyText(state.ichingLetterPlainText, '整封《命卦合参决策信》已复制 📋');
+      });
+    }
+    if (el.btnIchingLetterContinueAi) {
+      el.btnIchingLetterContinueAi.addEventListener('click', () => {
+        if (!state.currentHexagram || !state.currentChart) return;
+        const h = state.currentHexagram.hex;
+        const askText = h.question
+          ? `我刚静心起了一卦，得【${h.ben.name}】变【${h.bian.name}】，请结合我的八字和大运流年，用大白话和鲜明例子详细帮我解答：${h.question}`
+          : `我刚静心起了一卦，得【${h.ben.name}】（第${h.movingLine}爻动）变【${h.bian.name}】，请结合我的八字与 ${state.currentYearReport.year} 年运势做「命卦合参」，用大白话和生活例子告诉我眼下该进还是该守？`;
+        openAiDrawer('single');
+        submitAiQuestion(askText);
+      });
     }
     if (el.btnCopyLetter) {
       el.btnCopyLetter.addEventListener('click', () => {
@@ -3760,6 +3863,16 @@
           if (inp) inp.scrollIntoView({ behavior: 'smooth', block: 'start' });
           el.inputYear.focus();
           showToast('填完生辰点击生成后，这一卦会自动升级为「八字 × 易经」命卦合参 ☀');
+          return;
+        }
+        if (e.target.closest('#btnScrollIchingLetter')) {
+          renderIchingDecisionLetter();
+          if (el.ichingLetterCard) el.ichingLetterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        if (e.target.closest('#btnCastToDeepSeekLetter')) {
+          if (el.ichingLetterCard) el.ichingLetterCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          upgradeDecisionLetterWithAI('iching');
           return;
         }
         if (!e.target.closest('#btnAskAiWithHex') || !state.currentHexagram || !state.currentChart) return;

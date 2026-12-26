@@ -2685,7 +2685,7 @@ body {
 }
 
 .iching-nums input {
-  width: 118px;
+  width: 138px;
   text-align: center;
   padding: 0 10px;
 }
@@ -3673,8 +3673,8 @@ body {
    ========================================================================== */
 
 .flagship-nav {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 /* 首屏四大高频痛点决策信卡片 */
@@ -3993,15 +3993,11 @@ body {
 
 @media (max-width: 768px) {
   .flagship-nav {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
   }
   .flagship-nav .primary-nav-tab {
-    padding: 10px 8px;
-    justify-content: center;
-  }
-  .flagship-nav .nav-idx {
-    display: none;
+    padding: 10px 10px;
   }
   .flagship-nav .nav-text small {
     display: none;

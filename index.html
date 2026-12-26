@@ -83,9 +83,9 @@
          ================================================================ -->
     <section id="intakeStage" class="intake-stage">
       <div class="intake-hero">
-        <span class="empty-kicker">先填 15 秒生辰 · 开启五幕清晰探索</span>
+        <span class="empty-kicker">先填 15 秒生辰 · 开启四幕清晰探索</span>
         <h2 class="intake-title">先填出生信息，点亮你的专属东方星图</h2>
-        <p class="intake-sub">填完后表单会自动收起，系统将为你彻底分屏展开：<strong>① 当日道家心法</strong> · <strong>② 易经 64 卦</strong> · <strong>③ 八字命盘</strong> · <strong>④ 紫微斗数</strong> · <strong>⑤ 双人合盘</strong>，互不打扰、一眼清晰。</p>
+        <p class="intake-sub">填完后表单会自动收起，系统将为你清晰展开：<strong>① 今日和光日签</strong> · <strong>② 易经 64 卦起卦</strong> · <strong>③ 专属决策信（婚期 / 事业 / 合盘）</strong> · <strong>④ 专业星图依据（八字细盘 & 紫微）</strong>，互不打扰、一眼清晰。</p>
       </div>
 
       <section class="card input-card intake-card" id="secInput">
@@ -215,18 +215,22 @@
         </div>
       </div>
 
-      <!-- 全站唯一主导航栏（旗舰三层架构：今日和光 · 专属决策信 · 专业星图依据） -->
-      <nav id="primaryNav" class="primary-page-nav flagship-nav" role="tablist" aria-label="三大核心体验切换">
+      <!-- 全站唯一主导航栏（旗舰四栏架构：今日和光 · 易经 64 卦 · 专属决策信 · 专业星图依据） -->
+      <nav id="primaryNav" class="primary-page-nav flagship-nav" role="tablist" aria-label="四大核心体验切换">
         <button type="button" class="primary-nav-tab active" data-page="dao">
           <span class="nav-idx">1</span>
           <span class="nav-text"><strong>☀ 今日和光</strong><small>30秒日签 · 痛点入口</small></span>
         </button>
-        <button type="button" class="primary-nav-tab" data-page="letter">
+        <button type="button" class="primary-nav-tab" data-page="iching">
           <span class="nav-idx">2</span>
-          <span class="nav-text"><strong>✉ 专属决策信</strong><small>婚期 · 事业 · 合盘 · 起卦</small></span>
+          <span class="nav-text"><strong>☯ 易经 64 卦</strong><small>眼前起卦 · 命卦合参</small></span>
+        </button>
+        <button type="button" class="primary-nav-tab" data-page="letter">
+          <span class="nav-idx">3</span>
+          <span class="nav-text"><strong>✉ 专属决策信</strong><small>婚期 · 事业 · 合盘</small></span>
         </button>
         <button type="button" class="primary-nav-tab" data-page="pro">
-          <span class="nav-idx">3</span>
+          <span class="nav-idx">4</span>
           <span class="nav-text"><strong>🧭 专业星图依据</strong><small>八字细盘 · 流月 · 紫微</small></span>
         </button>
       </nav>
@@ -352,19 +356,100 @@
         </section>
 
         <div class="page-next-guide">
-          <span>想查证底层精确真太阳时、问真风十行细盘与紫微斗数十二宫？</span>
-          <button type="button" class="btn btn-sun-outline" data-goto-page="pro">展开「专业星图依据」 →</button>
+          <span>眼下有纠结的具体事，想直接起一卦看看进退？或查看底层精确星图？</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sun" data-goto-page="iching">☯ 去「易经 64 卦」起一卦 →</button>
+            <button type="button" class="btn btn-sun-outline" data-goto-page="pro">展开「专业星图依据」</button>
+          </div>
         </div>
       </section>
 
-      <!-- ================= 第二层：四大痛点《专属决策信》（核心旗舰体验） ================= -->
+      <!-- ================= 第二栏：独立「☯ 易经 64 卦」（点开即起卦 + 命卦合参《决策信》 + DeepSeek 精写） ================= -->
+      <section id="pageIching" class="page-panel hidden">
+        <section class="card iching-card reveal-section" id="secIChing">
+          <div class="card-head compact">
+            <div>
+              <span class="pill pill-gold">易经 64 卦 · 梅花易数 × 命卦合参</span>
+              <h2 class="card-title">点开即起卦 · 看看眼下这件事该进还是该守</h2>
+            </div>
+            <span class="strength-chip">易经决当下 · 道家稳心神 · 八字定大势</span>
+          </div>
+
+          <p class="iching-intro">
+            心里有拿不准的具体事（比如“2027年要不要结婚”“这份新工作去不去”），静心默念 3 秒点起卦——系统会排出本卦、互卦、变卦并与你的八字喜用神合参，同时自动为你生成下方的《命卦合参决策信》，支持一键调用 DeepSeek 深度精写。
+          </p>
+
+          <form id="ichingForm" class="iching-form" autocomplete="off">
+            <div class="iching-input-main">
+              <input id="inputHexQuestion" type="text" placeholder="写下此刻纠结的一件事（选填），如：这份新工作机会适合跳过去吗？" />
+            </div>
+            <div class="iching-nums">
+              <input id="inputHexNum1" type="number" min="1" max="999" placeholder="心念数1(选填)" aria-label="心念数字1" />
+              <input id="inputHexNum2" type="number" min="1" max="999" placeholder="心念数2(选填)" aria-label="心念数字2" />
+            </div>
+            <div class="iching-btns">
+              <button type="submit" class="btn btn-sun" id="btnCastHex">☯ 静心感应起一卦</button>
+              <button type="button" class="btn btn-soft hidden" id="btnClearHex">清空卦象</button>
+            </div>
+          </form>
+
+          <div id="ichingResultBox" class="iching-result hidden" aria-live="polite"></div>
+        </section>
+
+        <!-- 起卦后自动展开的《命卦合参专属决策信》（完整保留一键生成本地决策信 + DeepSeek 深度精写） -->
+        <article class="card decision-letter-card hidden" id="ichingLetterCard">
+          <div class="letter-paper-head">
+            <div class="letter-seal-wrap">
+              <div class="letter-seal-eyes" aria-hidden="true">
+                <svg viewBox="0 0 60 60" width="38" height="38" fill="none">
+                  <rect width="60" height="60" rx="14" fill="#1668B2" />
+                  <circle cx="17.5" cy="31" r="13.5" fill="#FAF2E3" />
+                  <circle cx="42.5" cy="31.5" r="13.5" fill="#FAF2E3" />
+                  <circle cx="21.5" cy="26" r="5.5" fill="#202630" />
+                  <circle cx="46.5" cy="27" r="5.5" fill="#202630" />
+                </svg>
+              </div>
+              <div>
+                <div class="letter-salutation" id="ichingLetterSalutation">致：我的命卦合参决策信</div>
+                <div class="letter-evidence-strip" id="ichingLetterEvidenceStrip"></div>
+              </div>
+            </div>
+            <div class="letter-head-actions">
+              <span class="ai-mode-badge" id="ichingLetterSourceBadge">☀ 本地命卦合参即刻生成</span>
+              <button type="button" class="btn btn-soft btn-sm" id="btnGenIchingLetterLocal">✉ 重写本地决策信</button>
+              <button type="button" class="btn btn-sun btn-sm" id="btnUpgradeIchingLetterAI">✨ 用 DeepSeek 深度精写</button>
+            </div>
+          </div>
+
+          <div id="ichingLetterBody" class="letter-paper-body"></div>
+
+          <div class="letter-paper-foot">
+            <div class="letter-foot-left">
+              <button type="button" class="btn btn-soft btn-sm" id="btnCopyIchingLetter">📋 复制这封决策信</button>
+              <button type="button" class="btn btn-sun-outline btn-sm" id="btnIchingLetterContinueAi">💬 带着这一卦继续追问 →</button>
+            </div>
+            <div class="letter-foot-right">
+              <button type="button" class="btn btn-soft btn-sm" data-goto-page="letter">✉ 去看婚期 / 事业 / 合盘决策信</button>
+            </div>
+          </div>
+        </article>
+
+        <div class="page-next-guide">
+          <span>这一卦已自动同步挂载到全站 AI 顾问；想继续拆解婚期、事业跳槽或双人合盘？</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sun" data-goto-page="letter">进入「专属决策信」 →</button>
+            <button type="button" class="btn btn-sun-outline" data-goto-page="pro">查看「专业星图依据」</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 第三栏：三大痛点《专属决策信》（婚期 / 事业 / 双人合盘） ================= -->
       <section id="pageLetter" class="page-panel hidden">
         <div class="letter-scene-bar">
-          <div class="letter-scene-tabs" id="letterSceneTabs" role="tablist" aria-label="四大决策信场景">
+          <div class="letter-scene-tabs" id="letterSceneTabs" role="tablist" aria-label="三大决策信场景">
             <button type="button" class="bazi-subtab active" data-letter-scene="marriage">💞 感情婚期</button>
             <button type="button" class="bazi-subtab" data-letter-scene="career">💼 事业跳槽</button>
             <button type="button" class="bazi-subtab" data-letter-scene="pair">🤝 双人合盘</button>
-            <button type="button" class="bazi-subtab" data-letter-scene="iching">☯ 眼前起卦</button>
           </div>
           <button type="button" class="btn btn-soft btn-sm" data-goto-page="pro">🔍 查底层星图依据</button>
         </div>
@@ -381,39 +466,6 @@
             <button type="button" class="btn btn-sun-outline" id="btnGenLetterDeepSeek">✨ DeepSeek 深度精写</button>
           </div>
         </section>
-
-        <!-- 场景内嵌：眼前二选一起一卦（复用完整 64 卦引擎） -->
-        <div id="letterIchingWrap" class="hidden">
-          <section class="card iching-card reveal-section" id="secIChing">
-            <div class="card-head compact">
-              <div>
-                <span class="pill pill-gold">眼前二选一 · 易经 64 卦 × 命卦合参</span>
-                <h2 class="card-title">静心起一卦 · 看看眼下这件事该进还是该守</h2>
-              </div>
-              <span class="strength-chip">易经决当下 · 道家稳心神 · 八字定大势</span>
-            </div>
-
-            <p class="iching-intro">
-              心里有拿不准的具体事（比如“2027年要不要结婚”“这份新工作去不去”），静心默念 3 秒点起卦——系统会用梅花易数排出本卦、互卦、变卦，并与你的八字喜用神合参，自动写入下方《专属决策信》。
-            </p>
-
-            <form id="ichingForm" class="iching-form" autocomplete="off">
-              <div class="iching-input-main">
-                <input id="inputHexQuestion" type="text" placeholder="写下此刻纠结的一件事（选填），如：这份新工作机会适合跳过去吗？" />
-              </div>
-              <div class="iching-nums">
-                <input id="inputHexNum1" type="number" min="1" max="999" placeholder="心念数1(选填)" aria-label="心念数字1" />
-                <input id="inputHexNum2" type="number" min="1" max="999" placeholder="心念数2(选填)" aria-label="心念数字2" />
-              </div>
-              <div class="iching-btns">
-                <button type="submit" class="btn btn-sun" id="btnCastHex">☯ 静心感应起一卦</button>
-                <button type="button" class="btn btn-soft hidden" id="btnClearHex">清空卦象</button>
-              </div>
-            </form>
-
-            <div id="ichingResultBox" class="iching-result hidden" aria-live="polite"></div>
-          </section>
-        </div>
 
         <!-- 场景内嵌：双人合盘录入与详表（计算后自动同步生成《双人关系决策信》） -->
         <div id="letterPairWrap" class="hidden">
