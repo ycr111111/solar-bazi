@@ -146,6 +146,12 @@
     };
   }
 
+  function formatLunarDate(year, month, day, isLeap) {
+    const mText = (isLeap ? '闰' : '') + month + '月';
+    const dText = LUNAR_DAY_NAMES[day] || `${day}日`;
+    return `${year}年${mText} ${dText}`;
+  }
+
   function solarToLunar(year, month, day) {
     const targetUtc = Date.UTC(year, month - 1, day);
     let offset = Math.round((targetUtc - LUNAR_BASE_UTC) / 86400000);
@@ -179,13 +185,16 @@
     const lMonth = chosen.month;
     const isLeap = chosen.isLeap;
     const lDay = offset + 1;
+    const monthStr = (isLeap ? '闰' : '') + lMonth + '月';
+    const dayStr = LUNAR_DAY_NAMES[lDay] || `${lDay}日`;
     return {
       year: lYear,
       month: lMonth,
       day: lDay,
       isLeap: isLeap,
-      monthStr: (isLeap ? '闰' : '') + LUNAR_MONTH_NAMES[lMonth] + '月',
-      dayStr: LUNAR_DAY_NAMES[lDay] || `${lDay}日`,
+      monthStr: monthStr,
+      dayStr: dayStr,
+      formatted: `${lYear}年${monthStr} ${dayStr}`,
       zodiac: ZODIACS[(lYear - 4) % 12]
     };
   }
@@ -474,6 +483,7 @@
     getYearGanZhi,
     getMonthGanZhi,
     getHourGanZhi,
+    formatLunarDate,
     pad2
   };
 });

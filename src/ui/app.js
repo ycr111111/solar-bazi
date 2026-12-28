@@ -139,6 +139,8 @@
     chatHistory: [],
     isSendingAi: false,
     abortController: null,
+    pickerTarget: 'A',
+    pickerCal: 'lunar',
     hostedAi: { enabled: false, needCode: false, defaultModel: 'deepseek-chat' }
   };
 
@@ -151,6 +153,25 @@
     btnEditProfile: $('btnEditProfile'),
     btnMobileEditProfile: $('btnMobileEditProfile'),
     btnTimeUnknown: $('btnTimeUnknown'),
+    btnOpenBirthPicker: $('btnOpenBirthPicker'),
+    birthTimeDisplay: $('birthTimeDisplay'),
+    intakeSavedSelect: $('intakeSavedSelect'),
+    intakeTstPreview: $('intakeTstPreview'),
+    intakeLonPreview: $('intakeLonPreview'),
+    chkAutoSaveProfile: $('chkAutoSaveProfile'),
+    btnOpenPairBirthPicker: $('btnOpenPairBirthPicker'),
+    pairBirthTimeDisplay: $('pairBirthTimeDisplay'),
+    birthPickerModal: $('birthPickerModal'),
+    birthPickerTitle: $('birthPickerTitle'),
+    btnConfirmBirthPicker: $('btnConfirmBirthPicker'),
+    pickerCalSolar: $('pickerCalSolar'),
+    pickerCalLunar: $('pickerCalLunar'),
+    pickerPreviewBanner: $('pickerPreviewBanner'),
+    pickYear: $('pickYear'),
+    pickMonth: $('pickMonth'),
+    pickDay: $('pickDay'),
+    pickHour: $('pickHour'),
+    pickMinute: $('pickMinute'),
     daoFrontKicker: $('daoFrontKicker'),
     summaryName: $('summaryName'),
     summaryPillars: $('summaryPillars'),
@@ -479,16 +500,263 @@
   function renderProfileSelect() {
     const list = loadProfiles();
     const options = ['<option value="">切换已存档案…</option>'];
+    const optionsIntake = ['<option value="">新建 / 切换已存</option>'];
     const optionsB = ['<option value="">导入已存档案…</option>'];
     list.forEach((p, idx) => {
-      const label = `${escapeHtml(p.name)}（${p.calendarType === 'lunar' ? '农历' : '公历'} ${p.year}.${p.month}.${p.day}）`;
+      const dateLabel = p.calendarType === 'lunar'
+        ? `农历 ${Cal.formatLunarDate(p.year, p.month, p.day, p.isLeap)}`
+        : `公历 ${p.year}-${Cal.pad2(p.month)}-${Cal.pad2(p.day)}`;
+      const label = `${escapeHtml(p.name)}（${dateLabel}）`;
       options.push(`<option value="${idx}">${label}</option>`);
+      optionsIntake.push(`<option value="${idx}">${label}</option>`);
       optionsB.push(`<option value="${idx}">${label}</option>`);
     });
     el.savedProfileSelect.innerHTML = options.join('');
+    if (el.intakeSavedSelect) {
+      el.intakeSavedSelect.innerHTML = optionsIntake.join('');
+    }
     if (el.pairSavedBSelect) {
       el.pairSavedBSelect.innerHTML = optionsB.join('');
     }
+  }
+
+  // ---------------- 参考图风格出生时间格式化、真太阳时预览与滚轮选择器 ----------------
+  function formatBirthDisplay(calType, year, month, day, isLeap, hour, minute) {
+    if (!year || !month || !day) return '';
+    const hh = Cal.pad2(hour === '' || hour === undefined || isNaN(hour) ? 12 : Number(hour));
+    const mm = Cal.pad2(minute === '' || minute === undefined || isNaN(minute) ? 0 : Number(minute));
+    if (calType === 'lunar') {
+      return `${Cal.formatLunarDate(Number(year), Number(month), Number(day), Boolean(isLeap))} ${hh}:${mm}`;
+    }
+    return `${year}-${Cal.pad2(Number(month))}-${Cal.pad2(Number(day))} ${hh}:${mm}`;
+  }
+
+  function updateBirthSummaryUI(which) {
+    const isB = which === 'B';
+    const y = Number(isB ? el.inputBYear.value : el.inputYear.value);
+    const m = Number(isB ? el.inputBMonth.value : el.inputMonth.value);
+    const d = Number(isB ? el.inputBDay.value : el.inputDay.value);
+    const lp = isB ? el.inputBLeap.checked : el.inputLeap.checked;
+    const hVal = isB ? el.inputBHour.value : el.inputHour.value;
+    const miVal = isB ? el.inputBMinute.value : el.inputMinute.value;
+    const cal = isB ? state.calendarTypeB : state.calendarType;
+    const formatted = formatBirthDisplay(cal, y, m, d, lp, hVal, miVal);
+
+    const dispEl = isB ? el.pairBirthTimeDisplay : el.birthTimeDisplay;
+    if (dispEl) {
+      if (formatted) {
+        dispEl.textContent = formatted;
+        dispEl.classList.remove('is-placeholder');
+      } else {
+        dispEl.textContent = isB ? '点击选择 TA 的出生日期与时间' : '请选择出生时间';
+        dispEl.classList.add('is-placeholder');
+      }
+    }
+
+    if (!isB) {
+      const lonNum = parseFloat(el.inputLon.value);
+      const lonFinal = isNaN(lonNum) ? 120.0 : lonNum;
+      if (el.intakeLonPreview) {
+        el.intakeLonPreview.textContent = lonFinal >= 0 ? `东经 ${lonFinal.toFixed(2)}°` : `西经 ${Math.abs(lonFinal).toFixed(2)}°`;
+      }
+      if (el.intakeTstPreview) {
+        if (y >= 1901 && y <= 2099 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          try {
+            const hh = hVal === '' ? 12 : Number(hVal);
+            const mm = miVal === '' ? 0 : Number(miVal);
+            const solarObj = cal === 'lunar' ? Cal.lunarToSolar(y, m, d, lp) : { year: y, month: m, day: d };
+            const tst = Cal.calcTrueSolarTime(
+              { year: solarObj.year, month: solarObj.month, day: solarObj.day, hour: hh, minute: mm, second: 0 },
+              lonFinal,
+              state.tzMeridian || 120
+            );
+            el.intakeTstPreview.textContent = tst.tstFormatted;
+          } catch (e) {
+            el.intakeTstPreview.textContent = '选好时间与地区后自动校准';
+          }
+        } else {
+          el.intakeTstPreview.textContent = '选好时间与地区后自动校准';
+        }
+      }
+    }
+  }
+
+  function populatePickerStatic() {
+    if (!el.pickYear || el.pickYear.options.length > 0) return;
+    const yOpts = [];
+    for (let y = 1901; y <= 2099; y++) {
+      yOpts.push(`<option value="${y}">${y}年</option>`);
+    }
+    el.pickYear.innerHTML = yOpts.join('');
+
+    const hOpts = [];
+    for (let h = 0; h <= 23; h++) {
+      hOpts.push(`<option value="${h}">${Cal.pad2(h)}点</option>`);
+    }
+    el.pickHour.innerHTML = hOpts.join('');
+
+    const mOpts = [];
+    for (let m = 0; m <= 59; m++) {
+      mOpts.push(`<option value="${m}">${Cal.pad2(m)}分</option>`);
+    }
+    el.pickMinute.innerHTML = mOpts.join('');
+  }
+
+  function populatePickerMonths(year, cal, selectedVal) {
+    const opts = [];
+    if (cal === 'lunar') {
+      const leapM = Cal.getLeapMonth(year);
+      for (let m = 1; m <= 12; m++) {
+        opts.push(`<option value="${m}">${m}月</option>`);
+        if (leapM === m) {
+          opts.push(`<option value="L${m}">闰${m}月</option>`);
+        }
+      }
+    } else {
+      for (let m = 1; m <= 12; m++) {
+        opts.push(`<option value="${m}">${m}月</option>`);
+      }
+    }
+    el.pickMonth.innerHTML = opts.join('');
+    const hasVal = Array.from(el.pickMonth.options).some((o) => o.value === String(selectedVal));
+    el.pickMonth.value = hasVal ? String(selectedVal) : '1';
+  }
+
+  function populatePickerDays(year, monthVal, cal, selectedDay) {
+    let maxDays = 30;
+    if (cal === 'lunar') {
+      const isLeap = String(monthVal).startsWith('L');
+      const mNum = parseInt(String(monthVal).replace('L', ''), 10) || 1;
+      maxDays = isLeap ? Cal.getLeapMonthDays(year) : Cal.getLunarMonthDays(year, mNum);
+    } else {
+      const mNum = parseInt(String(monthVal), 10) || 1;
+      maxDays = new Date(year, mNum, 0).getDate();
+    }
+    const opts = [];
+    for (let d = 1; d <= maxDays; d++) {
+      const label = cal === 'lunar' ? (Cal.LUNAR_DAY_NAMES[d] || `${d}日`) : `${d}日`;
+      opts.push(`<option value="${d}">${label}</option>`);
+    }
+    el.pickDay.innerHTML = opts.join('');
+    const clamped = Math.max(1, Math.min(maxDays, Number(selectedDay) || 1));
+    el.pickDay.value = String(clamped);
+  }
+
+  function refreshPickerPreview() {
+    if (!el.pickerPreviewBanner) return;
+    const y = Number(el.pickYear.value);
+    const mStr = String(el.pickMonth.value);
+    const isLeap = state.pickerCal === 'lunar' && mStr.startsWith('L');
+    const m = parseInt(mStr.replace('L', ''), 10) || 1;
+    const d = Number(el.pickDay.value) || 1;
+    const h = Number(el.pickHour.value) || 0;
+    const mi = Number(el.pickMinute.value) || 0;
+    const prefix = state.pickerCal === 'lunar' ? '农历 ' : '公历 ';
+    el.pickerPreviewBanner.textContent = prefix + formatBirthDisplay(state.pickerCal, y, m, d, isLeap, h, mi);
+  }
+
+  function syncPickerCalButtons() {
+    if (el.pickerCalLunar) el.pickerCalLunar.classList.toggle('active', state.pickerCal === 'lunar');
+    if (el.pickerCalSolar) el.pickerCalSolar.classList.toggle('active', state.pickerCal === 'solar');
+  }
+
+  function openBirthPicker(which) {
+    populatePickerStatic();
+    const isB = which === 'B';
+    state.pickerTarget = isB ? 'B' : 'A';
+    state.pickerCal = isB ? state.calendarTypeB : state.calendarType;
+    if (el.birthPickerTitle) {
+      el.birthPickerTitle.textContent = isB ? '选择 TA 的出生时间' : '选择你的出生时间';
+    }
+    syncPickerCalButtons();
+
+    const y = parseInt(isB ? el.inputBYear.value : el.inputYear.value, 10) || 1996;
+    const m = parseInt(isB ? el.inputBMonth.value : el.inputMonth.value, 10) || 5;
+    const d = parseInt(isB ? el.inputBDay.value : el.inputDay.value, 10) || 8;
+    const lp = isB ? el.inputBLeap.checked : el.inputLeap.checked;
+    const hRaw = isB ? el.inputBHour.value : el.inputHour.value;
+    const miRaw = isB ? el.inputBMinute.value : el.inputMinute.value;
+    const h = hRaw === '' ? 12 : parseInt(hRaw, 10);
+    const mi = miRaw === '' ? 0 : parseInt(miRaw, 10);
+
+    el.pickYear.value = String(Math.max(1901, Math.min(2099, y)));
+    const mVal = (state.pickerCal === 'lunar' && lp) ? `L${m}` : String(m);
+    populatePickerMonths(Number(el.pickYear.value), state.pickerCal, mVal);
+    populatePickerDays(Number(el.pickYear.value), el.pickMonth.value, state.pickerCal, d);
+    el.pickHour.value = String(Math.max(0, Math.min(23, isNaN(h) ? 12 : h)));
+    el.pickMinute.value = String(Math.max(0, Math.min(59, isNaN(mi) ? 0 : mi)));
+    refreshPickerPreview();
+    if (el.birthPickerModal) el.birthPickerModal.classList.remove('hidden');
+  }
+
+  function closeBirthPicker() {
+    if (el.birthPickerModal) el.birthPickerModal.classList.add('hidden');
+  }
+
+  function switchPickerCalendar(nextCal) {
+    if (state.pickerCal === nextCal) return;
+    const y = Number(el.pickYear.value);
+    const mStr = String(el.pickMonth.value);
+    const isLeap = state.pickerCal === 'lunar' && mStr.startsWith('L');
+    const m = parseInt(mStr.replace('L', ''), 10) || 1;
+    const d = Number(el.pickDay.value) || 1;
+    let ny = y;
+    let nm = m;
+    let nd = d;
+    let nLeap = false;
+    try {
+      if (nextCal === 'solar') {
+        const s = Cal.lunarToSolar(y, m, d, isLeap);
+        ny = s.year; nm = s.month; nd = s.day;
+      } else {
+        const l = Cal.solarToLunar(y, m, d);
+        ny = l.year; nm = l.month; nd = l.day; nLeap = Boolean(l.isLeap);
+      }
+    } catch (e) {}
+    state.pickerCal = nextCal;
+    syncPickerCalButtons();
+    el.pickYear.value = String(Math.max(1901, Math.min(2099, ny)));
+    populatePickerMonths(Number(el.pickYear.value), nextCal, nLeap ? `L${nm}` : String(nm));
+    populatePickerDays(Number(el.pickYear.value), el.pickMonth.value, nextCal, nd);
+    refreshPickerPreview();
+  }
+
+  function confirmBirthPicker() {
+    const isB = state.pickerTarget === 'B';
+    const y = Number(el.pickYear.value);
+    const mStr = String(el.pickMonth.value);
+    const isLeap = state.pickerCal === 'lunar' && mStr.startsWith('L');
+    const m = parseInt(mStr.replace('L', ''), 10) || 1;
+    const d = Number(el.pickDay.value) || 1;
+    const h = Number(el.pickHour.value) || 0;
+    const mi = Number(el.pickMinute.value) || 0;
+
+    if (isB) {
+      state.calendarTypeB = state.pickerCal;
+      el.btnBCalLunar.classList.toggle('active', state.calendarTypeB === 'lunar');
+      el.btnBCalSolar.classList.toggle('active', state.calendarTypeB === 'solar');
+      el.inputBYear.value = y;
+      el.inputBMonth.value = m;
+      el.inputBDay.value = d;
+      el.inputBLeap.checked = isLeap;
+      el.inputBHour.value = h;
+      el.inputBMinute.value = mi;
+      updateLeapControlB();
+      updateBirthSummaryUI('B');
+    } else {
+      state.calendarType = state.pickerCal;
+      el.btnCalLunar.classList.toggle('active', state.calendarType === 'lunar');
+      el.btnCalSolar.classList.toggle('active', state.calendarType === 'solar');
+      el.inputYear.value = y;
+      el.inputMonth.value = m;
+      el.inputDay.value = d;
+      el.inputLeap.checked = isLeap;
+      el.inputHour.value = h;
+      el.inputMinute.value = mi;
+      updateLeapControl();
+      updateBirthSummaryUI('A');
+    }
+    closeBirthPicker();
   }
 
   // ---------------- 闰月可用状态 & 历法切换 ----------------
@@ -516,29 +784,32 @@
     const d = Number(el.inputDay.value);
     const isLeap = el.inputLeap.checked;
 
-    try {
-      if (nextType === 'solar') {
-        const s = Cal.lunarToSolar(y, m, d, isLeap);
-        el.inputYear.value = s.year;
-        el.inputMonth.value = s.month;
-        el.inputDay.value = s.day;
-      } else {
-        const l = Cal.solarToLunar(y, m, d);
-        el.inputYear.value = l.year;
-        el.inputMonth.value = l.month;
-        el.inputDay.value = l.day;
-        state.calendarType = 'lunar';
-        updateLeapControl();
-        el.inputLeap.checked = l.isLeap;
+    if (y && m && d) {
+      try {
+        if (nextType === 'solar') {
+          const s = Cal.lunarToSolar(y, m, d, isLeap);
+          el.inputYear.value = s.year;
+          el.inputMonth.value = s.month;
+          el.inputDay.value = s.day;
+        } else {
+          const l = Cal.solarToLunar(y, m, d);
+          el.inputYear.value = l.year;
+          el.inputMonth.value = l.month;
+          el.inputDay.value = l.day;
+          state.calendarType = 'lunar';
+          updateLeapControl();
+          el.inputLeap.checked = l.isLeap;
+        }
+      } catch (e) {
+        // 日期暂不合法时仅切模式
       }
-    } catch (e) {
-      // 日期暂不合法时仅切模式
     }
 
     state.calendarType = nextType;
     el.btnCalLunar.classList.toggle('active', nextType === 'lunar');
     el.btnCalSolar.classList.toggle('active', nextType === 'solar');
     updateLeapControl();
+    updateBirthSummaryUI('A');
   }
 
   // ---------------- 城市搜索联想（全量 3200+ 县级以上行政区） ----------------
@@ -1312,6 +1583,7 @@
     updateAttachedHexUI();
     renderFrontDaoCard(null);
     updateLeapControl();
+    updateBirthSummaryUI('A');
     renderPersonASummary(null);
     updateVisibilityStates();
     showToast('已清空，可以重新填写出生信息');
@@ -1329,6 +1601,7 @@
     el.inputBLon.value = '';
     state.currentPair = null;
     updateLeapControlB();
+    updateBirthSummaryUI('B');
     updateVisibilityStates();
     showToast('已清空对方信息');
   }
@@ -1517,7 +1790,7 @@
           : '今天适合慢半拍，先把情绪照顾好';
       if (el.daoFrontKicker) el.daoFrontKicker.textContent = `${m}月${d}日 星期${weekday} · 专属日签`;
       el.daoFrontTitle.textContent = `${chart.input.name}，今天这么过最顺`;
-      el.daoFrontMeta.innerHTML = `<span class="meta-badge">今日状态 <strong>${today.score} 分</strong></span>`;
+      el.daoFrontMeta.innerHTML = '';
       el.daoFrontBody.innerHTML = `
         <div class="daily-hero-v2">
           <div class="daily-headline-box">
@@ -1577,7 +1850,7 @@
     el.daoFrontTitle.textContent = '今日道家心法 · 顺时养气';
     el.daoFrontMeta.innerHTML = `
       <span class="meta-badge">${y}年${m}月${d}日 星期${weekday}</span>
-      <span class="meta-badge">农历${lunar.monthStr}${lunar.dayStr} · <strong>${dayGZText}日</strong></span>
+      <span class="meta-badge">农历 ${lunar.year}年${lunar.monthStr} ${lunar.dayStr} · <strong>${dayGZText}日</strong></span>
     `;
     el.daoFrontBody.innerHTML = `
       <div class="dao-quote-panel">
@@ -1791,7 +2064,7 @@
           <div class="sign-date-big">${Cal.pad2(day.solarDay)}</div>
           <div class="sign-date-meta">
             <span>${day.solarYear}年${day.solarMonth}月 · 星期${day.weekday}${day.exactTermName ? ` · ${day.exactTermName}` : ''}</span>
-            <strong>农历${day.lunar.monthStr}${day.lunar.dayStr} · ${day.jianChu}日</strong>
+            <strong>农历 ${day.lunar.year}年${day.lunar.monthStr} ${day.lunar.dayStr} · ${day.jianChu}日</strong>
           </div>
         </div>
         <div class="sign-score-box">
@@ -2968,6 +3241,7 @@
     el.btnBCalLunar.classList.toggle('active', nextType === 'lunar');
     el.btnBCalSolar.classList.toggle('active', nextType === 'solar');
     updateLeapControlB();
+    updateBirthSummaryUI('B');
   }
 
   function renderCityDropdownB(keyword) {
@@ -3509,6 +3783,7 @@
       el.inputLon.value = Number(item.dataset.lon).toFixed(2);
       state.tzMeridian = Number(item.dataset.tz) || 120;
       el.cityDropdown.classList.add('hidden');
+      updateBirthSummaryUI('A');
     });
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.city-combo')) {
@@ -3517,20 +3792,62 @@
       }
     });
 
-    // 表单提交排盘（带沉浸式展开仪式感，自动折叠表单并进入第 1 幕：当日道家心法）
+    // 出生时间优雅选择器（支持个人与合盘乙方，农历精确显示 ****年**月 初**）
+    if (el.btnOpenBirthPicker) {
+      el.btnOpenBirthPicker.addEventListener('click', () => openBirthPicker('A'));
+    }
+    if (el.btnOpenPairBirthPicker) {
+      el.btnOpenPairBirthPicker.addEventListener('click', () => openBirthPicker('B'));
+    }
+    if (el.birthPickerModal) {
+      el.birthPickerModal.addEventListener('click', (e) => {
+        if (e.target.dataset.closePicker === 'true') closeBirthPicker();
+      });
+    }
+    if (el.pickerCalLunar) el.pickerCalLunar.addEventListener('click', () => switchPickerCalendar('lunar'));
+    if (el.pickerCalSolar) el.pickerCalSolar.addEventListener('click', () => switchPickerCalendar('solar'));
+    if (el.pickYear) {
+      el.pickYear.addEventListener('change', () => {
+        const y = Number(el.pickYear.value);
+        populatePickerMonths(y, state.pickerCal, el.pickMonth.value);
+        populatePickerDays(y, el.pickMonth.value, state.pickerCal, el.pickDay.value);
+        refreshPickerPreview();
+      });
+    }
+    if (el.pickMonth) {
+      el.pickMonth.addEventListener('change', () => {
+        populatePickerDays(Number(el.pickYear.value), el.pickMonth.value, state.pickerCal, el.pickDay.value);
+        refreshPickerPreview();
+      });
+    }
+    if (el.pickDay) el.pickDay.addEventListener('change', refreshPickerPreview);
+    if (el.pickHour) el.pickHour.addEventListener('change', refreshPickerPreview);
+    if (el.pickMinute) el.pickMinute.addEventListener('change', refreshPickerPreview);
+    if (el.btnConfirmBirthPicker) el.btnConfirmBirthPicker.addEventListener('click', confirmBirthPicker);
+
+    // 表单提交排盘（按保存开关自动本机归档，并平滑展开顶部 4 栏工作区）
     el.form.addEventListener('submit', (e) => {
       e.preventDefault();
       const previewInput = readFormInput();
       const errMsg = validateBirthFields(previewInput, '');
       if (errMsg) {
-        showToast(errMsg);
+        showToast('请先点「出生时间」选好你的出生日期 ☀');
+        openBirthPicker('A');
         return;
       }
-      playRitualReveal(`按 ${previewInput.cityName} 校准真太阳时 · 推演道家心法、易经、八字与紫微…`, () => {
+      if (el.chkAutoSaveProfile && el.chkAutoSaveProfile.checked) {
+        const list = loadProfiles();
+        const existingIdx = list.findIndex((p) => p.name === previewInput.name);
+        if (existingIdx >= 0) list[existingIdx] = previewInput;
+        else list.unshift(previewInput);
+        saveProfiles(list);
+        renderProfileSelect();
+      }
+      playRitualReveal(`按 ${previewInput.cityName} 自动校准时间 · 正在为你生成今日和光…`, () => {
         if (runCalculation(false)) {
           switchMainPage('dao');
           switchBaziSubTab('core');
-          showToast('和光星图已展开 ☀ 先看今日 30 秒日签，或直接拆开四大痛点决策信');
+          showToast('已生成你的今日和光 ☀ 顶部可随时切换四个页面');
         }
       });
     });
@@ -3540,6 +3857,7 @@
     const openEditIntake = () => {
       state.isEditingIntake = true;
       closeAiDrawer();
+      updateBirthSummaryUI('A');
       updateVisibilityStates();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -3547,9 +3865,10 @@
     if (el.btnMobileEditProfile) el.btnMobileEditProfile.addEventListener('click', openEditIntake);
     if (el.btnTimeUnknown) {
       el.btnTimeUnknown.addEventListener('click', () => {
-        el.inputHour.value = 12;
-        el.inputMinute.value = 0;
-        showToast('已按中午 12:00 估算，不影响整体节奏判断 ☀');
+        if (el.pickHour) el.pickHour.value = '12';
+        if (el.pickMinute) el.pickMinute.value = '0';
+        refreshPickerPreview();
+        showToast('已按中午 12:00 估算，点右上角「确定」即可 ☀');
       });
     }
     if (el.btnCancelEdit) {
@@ -3953,7 +4272,7 @@
           const parts = askAi.dataset.dateKey.split('-').map(Number);
           const dayObj = Fortune.analyzeDay(state.currentChart, parts[0], parts[1], parts[2]);
           const goalAskMap = {
-            overall: `我挑中了公历 ${parts[0]}年${parts[1]}月${parts[2]}日（农历${dayObj.lunar.monthStr}${dayObj.lunar.dayStr}，${dayObj.yearGZ.text}年 ${dayObj.monthGZ.text}月 ${dayObj.dayGZ.text}日，${dayObj.jianChu}日），结合我的八字帮我看看这一天整体运势和适合安排什么重要事情？`,
+            overall: `我挑中了公历 ${parts[0]}年${parts[1]}月${parts[2]}日（农历 ${dayObj.lunar.year}年${dayObj.lunar.monthStr} ${dayObj.lunar.dayStr}，${dayObj.yearGZ.text}年 ${dayObj.monthGZ.text}月 ${dayObj.dayGZ.text}日，${dayObj.jianChu}日），结合我的八字帮我看看这一天整体运势和适合安排什么重要事情？`,
             marriage: `我想在公历 ${parts[0]}年${parts[1]}月${parts[2]}日（${dayObj.monthGZ.text}月 ${dayObj.dayGZ.text}日，${dayObj.jianChu}日）订婚、领证或见家长，结合我的八字夫妻宫和红鸾天喜看看这天吉不吉利，哪个时辰最好？`,
             career: `我计划在公历 ${parts[0]}年${parts[1]}月${parts[2]}日（${dayObj.monthGZ.text}月 ${dayObj.dayGZ.text}日，${dayObj.jianChu}日）面试、谈薪或签重要合同，结合我的八字看看这天顺不顺？`,
             move: `我计划在公历 ${parts[0]}年${parts[1]}月${parts[2]}日（${dayObj.monthGZ.text}月 ${dayObj.dayGZ.text}日，${dayObj.jianChu}日）搬家、买房签约或处理大额资金，结合我的八字帮我把把关！`
@@ -4087,6 +4406,7 @@
     el.btnAiCtxPair.addEventListener('click', () => switchAiContext('pair'));
     el.btnEditPersonA.addEventListener('click', () => {
       state.isEditingIntake = true;
+      updateBirthSummaryUI('A');
       updateVisibilityStates();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
@@ -4167,6 +4487,7 @@
       el.inputBLon.value = p.longitude;
       state.tzMeridianB = p.tzMeridian || 120;
       el.inputBUseTST.checked = p.useTrueSolarTime !== false;
+      updateBirthSummaryUI('B');
       runPairCalculation(false);
     });
 
@@ -4310,11 +4631,10 @@
       showToast(`已保存档案「${input.name}」到本地`);
     });
 
-    el.savedProfileSelect.addEventListener('change', () => {
-      const idx = el.savedProfileSelect.value;
-      if (idx === '') return;
+    const applySavedProfileByIdx = (idxVal) => {
+      if (idxVal === '') return;
       const list = loadProfiles();
-      const p = list[Number(idx)];
+      const p = list[Number(idxVal)];
       if (!p) return;
       state.calendarType = p.calendarType || 'lunar';
       el.btnCalLunar.classList.toggle('active', state.calendarType === 'lunar');
@@ -4332,12 +4652,18 @@
       el.inputLon.value = p.longitude;
       state.tzMeridian = p.tzMeridian || 120;
       el.inputUseTST.checked = p.useTrueSolarTime !== false;
+      updateBirthSummaryUI('A');
       if (runCalculation(false)) {
         switchMainPage('dao');
         switchBaziSubTab('core');
         showToast(`已载入档案「${p.name}」`);
       }
-    });
+    };
+
+    el.savedProfileSelect.addEventListener('change', () => applySavedProfileByIdx(el.savedProfileSelect.value));
+    if (el.intakeSavedSelect) {
+      el.intakeSavedSelect.addEventListener('change', () => applySavedProfileByIdx(el.intakeSavedSelect.value));
+    }
 
     // 邀请码本地记忆
     el.inputAccessCode.addEventListener('input', () => {
@@ -4638,6 +4964,7 @@
         el.inputUseTST.checked = a.tst !== 0;
         if (data.ty) el.inputTargetYear.value = data.ty;
         state.overrideHourBranch = (a.ov !== undefined && a.ov !== null) ? Number(a.ov) : null;
+        updateBirthSummaryUI('A');
         runCalculation(state.overrideHourBranch !== null);
       }
 
@@ -4672,6 +4999,7 @@
         state.tzMeridianB = b.tz || 120;
         el.inputBUseTST.checked = b.tst !== 0;
         if (data.py) el.inputPairYear.value = data.py;
+        updateBirthSummaryUI('B');
         switchAppMode('pair');
         runPairCalculation(true);
       } else if (state.currentChart) {
@@ -4697,6 +5025,8 @@
   function init() {
     updateLeapControl();
     updateLeapControlB();
+    updateBirthSummaryUI('A');
+    updateBirthSummaryUI('B');
     renderProfileSelect();
     updateAiModeUI();
     bindEvents();

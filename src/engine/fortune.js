@@ -736,7 +736,7 @@
           ? `**打个比方**：就像平稳的日常通勤，按清单一步步办妥没问题，但别临时起意加戏。`
           : `**打个比方**：这天就像刮风下雨的天气，日常上班没问题，但办领证、签大合同这类终身大事不如换个晴朗高分日。`;
         specificDateBlock = [
-          `📅 **指定日期择吉拆解：${dInfo.solarYear}年${dInfo.solarMonth}月${dInfo.solarDay}日（农历${dInfo.lunar.monthStr}${dInfo.lunar.dayStr} · ${dInfo.dayGZ.text}日 · ${dInfo.jianChu}日 · ${dInfo.stage}）**`,
+          `📅 **指定日期择吉拆解：${dInfo.solarYear}年${dInfo.solarMonth}月${dInfo.solarDay}日（农历 ${dInfo.lunar.year}年${dInfo.lunar.monthStr} ${dInfo.lunar.dayStr} · ${dInfo.dayGZ.text}日 · ${dInfo.jianChu}日 · ${dInfo.stage}）**`,
           `- **${sceneName}**：**${sceneScore} 分**（${dInfo.levelLabel}${dInfo.shenSha.length ? ` · 踩中${dInfo.shenSha.slice(0, 3).join('/')}` : ''}）。${vividDateTip}`,
           `- **专属宜**：${dInfo.suitable.join('、')} ｜ **专属忌**：${dInfo.avoid.join('、')}。`,
           `- **推荐黄金吉时**：${dInfo.bestHours.map((h) => `**${h.branchText}时(${h.clockRange} · ${h.reason})**`).join('、')}。`,

@@ -80,116 +80,106 @@
     </div>
 
     <!-- ================================================================
-         阶段一：极简 4 项录入屏（去术语化，普通人 10 秒填完）
+         阶段一：参考极简卡片录入屏（姓名 / 男女·公农历 / 出生时间 / 出生地区 / 真太阳时预览 + 保存开关）
          ================================================================ -->
     <section id="intakeStage" class="intake-stage">
-      <div class="intake-hero">
-        <span class="empty-kicker">10 秒填好 · 一眼看懂</span>
-        <h2 class="intake-title">填 4 项信息，看懂你的今年节奏</h2>
-        <p class="intake-sub">不说难懂的玄学黑话，直接给你看得懂的<strong>每日提醒</strong>、<strong>纠结起卦</strong>和<strong>感情 / 事业建议</strong>。</p>
+      <div class="intake-hero compact-hero">
+        <h2 class="intake-title">填一下出生信息，开启今日和光</h2>
+        <p class="intake-sub">不说难懂黑话 · 每日提醒 · 眼前起卦 · 感情与事业参考</p>
       </div>
 
-      <section class="card input-card intake-card" id="secInput">
-        <div class="card-head compact">
-          <div>
-            <span class="pill pill-sun">只需填 4 项</span>
-            <h3 class="card-title sm">你的出生信息</h3>
+      <section class="card ref-intake-card" id="secInput">
+        <form id="baziForm" class="ref-form" autocomplete="off">
+          <!-- Row 1: 姓名 -->
+          <div class="ref-row">
+            <label class="ref-label" for="inputName">姓名</label>
+            <input id="inputName" class="ref-inline-input" type="text" value="" placeholder="请输入称呼（选填）" />
           </div>
-          <div class="calendar-switch" role="tablist" aria-label="历法选择">
-            <button type="button" class="switch-btn active" data-cal="lunar" id="btnCalLunar">农历</button>
-            <button type="button" class="switch-btn" data-cal="solar" id="btnCalSolar">公历</button>
-          </div>
-        </div>
 
-        <form id="baziForm" class="form-grid simple-form-grid" autocomplete="off">
-          <div class="field">
-            <label>① 你是</label>
-            <div class="gender-group">
-              <label class="radio-pill">
-                <input type="radio" name="gender" value="female" checked />
-                <span>女生</span>
-              </label>
-              <label class="radio-pill">
+          <!-- Row 2: 左右双胶囊（男/女 ｜ 公历/农历） -->
+          <div class="ref-row ref-row-pills">
+            <div class="ref-pill-toggle" role="radiogroup" aria-label="性别">
+              <label class="ref-pill-opt">
                 <input type="radio" name="gender" value="male" />
-                <span>男生</span>
+                <span>男</span>
+              </label>
+              <label class="ref-pill-opt">
+                <input type="radio" name="gender" value="female" checked />
+                <span>女</span>
               </label>
             </div>
-          </div>
 
-          <div class="field">
-            <label for="inputName">怎么称呼你（选填）</label>
-            <input id="inputName" type="text" value="" placeholder="如：小光（不填默认显示“我”）" />
-          </div>
-
-          <div class="field field-date-group">
-            <label>② 出生日期</label>
-            <div class="inline-inputs">
-              <input id="inputYear" type="number" min="1901" max="2099" value="" placeholder="1996" aria-label="年" />
-              <span class="unit">年</span>
-              <input id="inputMonth" type="number" min="1" max="12" value="" placeholder="月" aria-label="月" />
-              <span class="unit">月</span>
-              <input id="inputDay" type="number" min="1" max="31" value="" placeholder="日" aria-label="日" />
-              <span class="unit">日</span>
-              <label class="leap-check" id="leapWrap" title="若该年有对应闰月可勾选">
-                <input id="inputLeap" type="checkbox" />
-                <span>闰月</span>
-              </label>
+            <div class="ref-pill-toggle" role="tablist" aria-label="历法选择">
+              <button type="button" class="ref-cal-btn" data-cal="solar" id="btnCalSolar">公历</button>
+              <button type="button" class="ref-cal-btn active" data-cal="lunar" id="btnCalLunar">农历</button>
             </div>
           </div>
 
-          <div class="field field-time-group">
-            <div class="field-label-row">
-              <label>③ 出生时间（大概就行）</label>
-              <button type="button" class="btn-link tiny-link" id="btnTimeUnknown">不太清楚时间？</button>
-            </div>
-            <div class="inline-inputs">
-              <input id="inputHour" type="number" min="0" max="23" value="" placeholder="如 10" aria-label="时" />
-              <span class="unit">点</span>
-              <input id="inputMinute" type="number" min="0" max="59" value="" placeholder="00" aria-label="分" />
-              <span class="unit">分</span>
-            </div>
-          </div>
+          <!-- Row 3: 出生时间 (必填) — 点击呼出滚轮选择器，农历展示为 ****年**月 初** HH:mm -->
+          <button type="button" class="ref-row ref-row-clickable" id="btnOpenBirthPicker">
+            <span class="ref-label">出生时间 <small class="ref-req">(必填)</small></span>
+            <span class="ref-value-wrap">
+              <span id="birthTimeDisplay" class="ref-value is-placeholder">请选择出生时间</span>
+              <span class="ref-chevron" aria-hidden="true">›</span>
+            </span>
+          </button>
 
-          <div class="field field-city">
-            <label for="inputCity">④ 出生城市</label>
-            <div class="city-combo">
-              <input id="inputCity" type="text" value="" placeholder="输入城市或县区，如 北京、成都、广州" />
+          <!-- Row 4: 出生地区（支持全国 3,251 县区模糊搜索） -->
+          <div class="ref-row ref-row-city">
+            <label class="ref-label" for="inputCity">出生地区</label>
+            <div class="city-combo ref-city-combo">
+              <input id="inputCity" class="ref-inline-input" type="text" value="" placeholder="选择出生城市 ›" />
               <div id="cityDropdown" class="city-dropdown hidden"></div>
             </div>
           </div>
 
-          <!-- 专业参数默认收起，普通用户完全不用操心 -->
-          <details class="advanced-fold span-full">
-            <summary>⚙ 高级校准（经度 / 真太阳时 / 查看年份，一般不用改）</summary>
-            <div class="advanced-fold-grid">
-              <div class="field">
-                <label for="inputLon">出生地经度（选城市自动填）</label>
-                <div class="inline-inputs">
-                  <input id="inputLon" type="number" step="0.01" min="-180" max="180" value="" placeholder="120.00" />
-                  <span class="unit">°E</span>
-                  <label class="tst-check">
-                    <input id="inputUseTST" type="checkbox" checked />
-                    <span>真太阳时</span>
-                  </label>
-                </div>
-              </div>
-              <div class="field">
-                <label for="inputTargetYear">重点查看年份</label>
-                <div class="inline-inputs">
-                  <input id="inputTargetYear" type="number" min="1950" max="2060" value="2027" />
-                  <span class="unit">年</span>
-                </div>
+          <!-- Row 5: 已存档案（对应参考图分组行，1秒切回家人/朋友档案） -->
+          <div class="ref-row">
+            <label class="ref-label" for="intakeSavedSelect">已存档案</label>
+            <div class="ref-select-wrap">
+              <select id="intakeSavedSelect" class="ref-inline-select" aria-label="切换已存档案">
+                <option value="">新建 / 切换已存</option>
+              </select>
+              <span class="ref-chevron" aria-hidden="true">›</span>
+            </div>
+          </div>
+
+          <!-- Row 6: 真太阳时 & 经度实时预览 + 右侧保存开关 -->
+          <div class="ref-meta-row">
+            <div class="ref-meta-lines">
+              <div>真太阳时：<span id="intakeTstPreview">选好时间与地区后自动校准</span></div>
+              <div>
+                地址经度：<span id="intakeLonPreview">东经 120.00°</span>
+                <span class="ref-year-inline">· 焦点 <input id="inputTargetYear" type="number" min="1950" max="2060" value="2027" aria-label="重点查看年份" /> 年</span>
               </div>
             </div>
-          </details>
+            <label class="ref-save-switch" title="提交后自动保存到本机档案">
+              <span>保存</span>
+              <span class="ios-switch">
+                <input id="chkAutoSaveProfile" type="checkbox" checked />
+                <span class="ios-slider"></span>
+              </span>
+            </label>
+          </div>
 
-          <div class="field field-submit span-full">
-            <div class="submit-btn-group">
-              <button type="submit" class="btn btn-sun btn-lg">
-                <span>开启今日和光 →</span>
-              </button>
-              <button type="button" id="btnResetSingle" class="btn btn-soft btn-reset" title="清空当前输入">清空</button>
-              <button type="button" id="btnCancelEdit" class="btn btn-soft btn-reset hidden">返回</button>
+          <!-- 底层同步隐藏字段（保持 100% 引擎/分享/归档兼容） -->
+          <div class="hidden" aria-hidden="true">
+            <input id="inputYear" type="number" min="1901" max="2099" value="" />
+            <input id="inputMonth" type="number" min="1" max="12" value="" />
+            <input id="inputDay" type="number" min="1" max="31" value="" />
+            <label id="leapWrap"><input id="inputLeap" type="checkbox" /></label>
+            <input id="inputHour" type="number" min="0" max="23" value="" />
+            <input id="inputMinute" type="number" min="0" max="59" value="" />
+            <input id="inputLon" type="number" step="0.01" min="-180" max="180" value="" />
+            <input id="inputUseTST" type="checkbox" checked />
+          </div>
+
+          <!-- 底部醒目圆角主按钮 -->
+          <div class="ref-submit-wrap">
+            <button type="submit" class="btn btn-sun ref-submit-btn">开启今日和光</button>
+            <div class="ref-sub-actions">
+              <button type="button" id="btnResetSingle" class="btn-link ref-sub-link">清空重填</button>
+              <button type="button" id="btnCancelEdit" class="btn-link ref-sub-link hidden">返回结果</button>
             </div>
           </div>
         </form>
@@ -198,15 +188,15 @@
       <div class="intake-foot-note">
         <span>🔒 仅存你的手机本地，绝不上传</span>
         <span>·</span>
-        <span>后台自动校准真太阳时</span>
+        <span>支持农历 ****年**月 初** 与公历互转</span>
       </div>
     </section>
 
     <!-- ================================================================
-         阶段二：手机 App 级极简工作空间（移动端底部 4 Tab，桌面端顶部 4 Tab）
+         阶段二：极简工作空间（四栏 Tag 始终放在顶部可见区，绝不藏在底部）
          ================================================================ -->
     <div id="workspaceStage" class="workspace-stage hidden">
-      <!-- 桌面端极简档案条（手机端自动隐藏，不抢首屏视野） -->
+      <!-- 桌面端极简档案条（手机端隐藏，避免抢占上方视野） -->
       <div class="profile-summary-bar" id="profileSummaryBar">
         <div class="profile-summary-info">
           <strong id="summaryName">我的档案</strong>
@@ -221,7 +211,7 @@
         </div>
       </div>
 
-      <!-- 全站唯一主导航栏（桌面顶栏 / 手机底部固定 App Tab 栏） -->
+      <!-- 全站唯一主导航栏（桌面与手机均置于页面顶部吸顶可见区，一眼看见 4 个标签） -->
       <nav id="primaryNav" class="primary-page-nav flagship-nav" role="tablist" aria-label="四大功能切换">
         <button type="button" class="primary-nav-tab active" data-page="dao">
           <span class="nav-icon" aria-hidden="true">☀</span>
@@ -505,30 +495,21 @@
                       </div>
                     </div>
                     <div class="field span-2">
-                      <label>TA 的出生日期</label>
-                      <div class="inline-inputs">
-                        <input id="inputBYear" type="number" min="1901" max="2099" value="" placeholder="1996" aria-label="对方年" />
-                        <span class="unit">年</span>
-                        <input id="inputBMonth" type="number" min="1" max="12" value="" placeholder="月" aria-label="对方月" />
-                        <span class="unit">月</span>
-                        <input id="inputBDay" type="number" min="1" max="31" value="" placeholder="日" aria-label="对方日" />
-                        <span class="unit">日</span>
-                        <label class="leap-check" id="leapBWrap">
-                          <input id="inputBLeap" type="checkbox" />
-                          <span>闰月</span>
-                        </label>
+                      <label>TA 的出生时间（点击选择）</label>
+                      <button type="button" class="pair-time-picker-btn" id="btnOpenPairBirthPicker">
+                        <span id="pairBirthTimeDisplay" class="is-placeholder">点击选择 TA 的出生日期与时间</span>
+                        <span class="ref-chevron" aria-hidden="true">›</span>
+                      </button>
+                      <div class="hidden" aria-hidden="true">
+                        <input id="inputBYear" type="number" min="1901" max="2099" value="" />
+                        <input id="inputBMonth" type="number" min="1" max="12" value="" />
+                        <input id="inputBDay" type="number" min="1" max="31" value="" />
+                        <label id="leapBWrap"><input id="inputBLeap" type="checkbox" /></label>
+                        <input id="inputBHour" type="number" min="0" max="23" value="" />
+                        <input id="inputBMinute" type="number" min="0" max="59" value="" />
                       </div>
                     </div>
-                    <div class="field">
-                      <label>出生时间（大概就行）</label>
-                      <div class="inline-inputs">
-                        <input id="inputBHour" type="number" min="0" max="23" value="" placeholder="12" aria-label="对方时" />
-                        <span class="unit">点</span>
-                        <input id="inputBMinute" type="number" min="0" max="59" value="" placeholder="00" aria-label="对方分" />
-                        <span class="unit">分</span>
-                      </div>
-                    </div>
-                    <div class="field">
+                    <div class="field span-2">
                       <label for="inputBCity">TA 的出生城市</label>
                       <div class="city-combo" id="cityBCombo">
                         <input id="inputBCity" type="text" value="" placeholder="如 上海、杭州、成都" />
@@ -1069,6 +1050,54 @@
       <div class="modal-foot">
         <button class="btn btn-soft" type="button" data-close-modal="true">关闭</button>
         <button id="btnDownloadCard" class="btn btn-sun" type="button">下载高清 PNG 图片</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 出生时间优雅选择器（支持农历 ****年**月 初** 与公历实时互转） -->
+  <div id="birthPickerModal" class="modal picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="birthPickerTitle">
+    <div class="modal-backdrop" data-close-picker="true"></div>
+    <div class="picker-sheet">
+      <div class="picker-head">
+        <button type="button" class="btn-link picker-cancel" data-close-picker="true">取消</button>
+        <strong id="birthPickerTitle">选择出生时间</strong>
+        <button type="button" class="btn-link picker-confirm" id="btnConfirmBirthPicker">确定</button>
+      </div>
+
+      <div class="picker-top-strip">
+        <div class="ref-pill-toggle" role="tablist" aria-label="历法切换">
+          <button type="button" class="ref-cal-btn" id="pickerCalSolar" data-pcal="solar">公历</button>
+          <button type="button" class="ref-cal-btn active" id="pickerCalLunar" data-pcal="lunar">农历</button>
+        </div>
+        <button type="button" class="btn-link tiny-link" id="btnTimeUnknown">不清楚时间？按 12:00</button>
+      </div>
+
+      <div class="picker-preview-banner" id="pickerPreviewBanner">农历 1996年5月 初八 12:00</div>
+
+      <div class="picker-wheels-grid">
+        <label class="picker-col">
+          <span>年</span>
+          <select id="pickYear" aria-label="出生年份"></select>
+        </label>
+        <label class="picker-col">
+          <span>月</span>
+          <select id="pickMonth" aria-label="出生月份"></select>
+        </label>
+        <label class="picker-col">
+          <span>日</span>
+          <select id="pickDay" aria-label="出生日期"></select>
+        </label>
+      </div>
+
+      <div class="picker-wheels-grid picker-time-grid">
+        <label class="picker-col">
+          <span>时</span>
+          <select id="pickHour" aria-label="出生小时"></select>
+        </label>
+        <label class="picker-col">
+          <span>分</span>
+          <select id="pickMinute" aria-label="出生分钟"></select>
+        </label>
       </div>
     </div>
   </div>
