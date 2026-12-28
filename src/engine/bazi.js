@@ -675,7 +675,7 @@
       solar: solarFull,
       solarText: `${solarFull.year}年${Cal.pad2(solarFull.month)}月${Cal.pad2(solarFull.day)}日 ${Cal.pad2(solarFull.hour)}:${Cal.pad2(solarFull.minute)}`,
       lunar: lunarDate,
-      lunarText: `农历 ${lunarDate.year}年${lunarDate.monthStr} ${lunarDate.dayStr}（${lunarDate.zodiac}）`,
+      lunarText: `${lunarDate.year}年${lunarDate.monthStr} ${lunarDate.dayStr}（${lunarDate.zodiac}）`,
       tstInfo,
       useTrueSolarTime: useTST,
       curJie,

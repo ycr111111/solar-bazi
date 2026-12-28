@@ -1643,7 +1643,7 @@
     const sexPlain = chart.input.gender === 'male' ? '男生' : '女生';
     el.summaryName.textContent = `${chart.input.name} · ${sexPlain}`;
     el.summaryPillars.textContent = chart.fourPillarsText;
-    el.summaryMeta.textContent = `${chart.lunarText} · 重点看 ${yearReport.year} 年`;
+    el.summaryMeta.textContent = `农历 ${chart.lunarText} · 重点看 ${yearReport.year} 年`;
   }
 
   function renderAll(chart, yearReport) {
@@ -1739,7 +1739,7 @@
     const hubHtml = `
       <div class="zw-center-hub">
         <h4>${zw.ju.name} · ${zw.mingArchetype}</h4>
-        <p>${chart.input.name}（${chart.genderLabel}）<br/>${chart.lunarText}<br/>真太阳时：${chart.tstInfo.tstTimeOnly}</p>
+        <p>${chart.input.name}（${chart.genderLabel}）<br/>农历 ${chart.lunarText}<br/>真太阳时：${chart.tstInfo.tstTimeOnly}</p>
         <div class="zw-center-pills">
           <span>命主主星：${zw.mingStarsLabel}</span>
           <span>夫妻宫：${zw.loveStarsLabel}</span>
@@ -3262,7 +3262,7 @@
     el.pairPersonASummary.innerHTML = `
       <div class="person-a-name">${escapeHtml(chart.input.name)} · ${sexPlain}</div>
       <div style="font-size:13px;color:var(--ink-sub);line-height:1.65;">
-        ${escapeHtml(chart.lunarText)}<br/>
+        农历 ${escapeHtml(chart.lunarText)}<br/>
         出生地：${escapeHtml(chart.input.cityName)}
       </div>
       <div style="font-size:12.5px;color:var(--blue-main);background:var(--blue-mist);padding:9px 12px;border-radius:12px;margin-top:6px;">
