@@ -1,5 +1,5 @@
 // 和光日日签 PWA 轻量缓存（仅缓存静态资源，永不拦截 /api/ 云端 DeepSeek 接口）
-const CACHE_NAME = 'heguang-pwa-v2';
+const CACHE_NAME = 'heguang-pwa-v3';
 const SHELL_FILES = [
   './',
   './index.html',

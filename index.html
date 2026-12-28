@@ -37,12 +37,12 @@
     </div>
   </div>
 
-  <!-- 极简清爽顶栏（只保留最核心的 3 个操作） -->
+  <!-- 极简清爽顶栏（手机端严格单行 54px，不挤占屏幕） -->
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
         <div class="brand-logo" id="brandMascot" aria-hidden="true">
-          <svg viewBox="0 0 60 60" width="44" height="44" fill="none">
+          <svg viewBox="0 0 60 60" width="40" height="40" fill="none">
             <rect width="60" height="60" fill="#1668B2" />
             <circle cx="17.5" cy="31" r="13.5" fill="#FAF2E3" />
             <circle cx="42.5" cy="31.5" r="13.5" fill="#FAF2E3" />
@@ -50,20 +50,21 @@
             <circle class="mascot-pupil" data-cx="46.5" data-cy="27" cx="46.5" cy="27" r="5.5" fill="#202630" />
           </svg>
         </div>
-        <div>
+        <div class="brand-copy">
           <h1 class="brand-title">和光日日签 <span class="brand-sub-en">日日有好签</span></h1>
-          <p class="brand-desc">道家心法 · 易经 64 卦 · 八字命盘 · 紫微斗数</p>
+          <p class="brand-desc">一看就懂的每日提醒 · 眼前起卦 · 大事参考</p>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <div class="profile-picker">
+        <div class="profile-picker desktop-only-inline">
           <select id="savedProfileSelect" aria-label="已保存档案">
             <option value="">已存档案…</option>
           </select>
           <button id="btnSaveProfile" class="btn btn-soft btn-sm" type="button" title="保存当前出生信息到本地">保存</button>
         </div>
-        <button id="btnShareLink" class="btn btn-sun btn-sm" type="button">📤 分享结果</button>
+        <button id="btnMobileEditProfile" class="btn btn-soft btn-sm mobile-only-inline hidden" type="button">换人</button>
+        <button id="btnShareLink" class="btn btn-sun btn-sm" type="button">分享</button>
       </div>
     </div>
   </header>
@@ -72,27 +73,27 @@
     <!-- 来自分享链接的顶部横幅（朋友打开专属分享链接时自动显示） -->
     <div id="sharedViewBanner" class="shared-view-banner hidden" role="region" aria-label="好友分享结果提醒">
       <div class="shared-view-text">
-        <strong id="sharedViewTitle">☀ 正在查看好友分享的和光星图结果</strong>
-        <span id="sharedViewSub">包含当日道家心法、易经卦象、八字命盘与紫微斗数完整解析</span>
+        <strong id="sharedViewTitle">☀ 正在查看好友分享的和光结果</strong>
+        <span id="sharedViewSub">看完后点右侧按钮，10 秒也能测测你自己的</span>
       </div>
-      <button type="button" class="btn btn-sun btn-sm" id="btnTryMyOwn">我也要测自己的星图 →</button>
+      <button type="button" class="btn btn-sun btn-sm" id="btnTryMyOwn">测测我的 →</button>
     </div>
 
     <!-- ================================================================
-         阶段一：专注录入屏（未填生辰，或点击“修改生辰”时居中清晰展示）
+         阶段一：极简 4 项录入屏（去术语化，普通人 10 秒填完）
          ================================================================ -->
     <section id="intakeStage" class="intake-stage">
       <div class="intake-hero">
-        <span class="empty-kicker">先填 15 秒生辰 · 开启四幕清晰探索</span>
-        <h2 class="intake-title">先填出生信息，点亮你的专属东方星图</h2>
-        <p class="intake-sub">填完后表单会自动收起，系统将为你清晰展开：<strong>① 今日和光日签</strong> · <strong>② 易经 64 卦起卦</strong> · <strong>③ 专属决策信（婚期 / 事业 / 合盘）</strong> · <strong>④ 专业星图依据（八字细盘 & 紫微）</strong>，互不打扰、一眼清晰。</p>
+        <span class="empty-kicker">10 秒填好 · 一眼看懂</span>
+        <h2 class="intake-title">填 4 项信息，看懂你的今年节奏</h2>
+        <p class="intake-sub">不说难懂的玄学黑话，直接给你看得懂的<strong>每日提醒</strong>、<strong>纠结起卦</strong>和<strong>感情 / 事业建议</strong>。</p>
       </div>
 
       <section class="card input-card intake-card" id="secInput">
         <div class="card-head compact">
           <div>
-            <span class="pill pill-sun">Step 1 · 出生信息</span>
-            <h3 class="card-title sm">支持 1901–2100 农历/公历 & 全国 3,251 县区真太阳时</h3>
+            <span class="pill pill-sun">只需填 4 项</span>
+            <h3 class="card-title sm">你的出生信息</h3>
           </div>
           <div class="calendar-switch" role="tablist" aria-label="历法选择">
             <button type="button" class="switch-btn active" data-cal="lunar" id="btnCalLunar">农历</button>
@@ -100,30 +101,30 @@
           </div>
         </div>
 
-        <form id="baziForm" class="form-grid" autocomplete="off">
+        <form id="baziForm" class="form-grid simple-form-grid" autocomplete="off">
           <div class="field">
-            <label for="inputName">称呼 / 档案名</label>
-            <input id="inputName" type="text" value="" placeholder="输入昵称，如：我自己" />
-          </div>
-
-          <div class="field">
-            <label>性别（定大运顺逆）</label>
+            <label>① 你是</label>
             <div class="gender-group">
               <label class="radio-pill">
                 <input type="radio" name="gender" value="female" checked />
-                <span>女 · 坤造</span>
+                <span>女生</span>
               </label>
               <label class="radio-pill">
                 <input type="radio" name="gender" value="male" />
-                <span>男 · 乾造</span>
+                <span>男生</span>
               </label>
             </div>
           </div>
 
+          <div class="field">
+            <label for="inputName">怎么称呼你（选填）</label>
+            <input id="inputName" type="text" value="" placeholder="如：小光（不填默认显示“我”）" />
+          </div>
+
           <div class="field field-date-group">
-            <label>出生年月日</label>
+            <label>② 出生日期</label>
             <div class="inline-inputs">
-              <input id="inputYear" type="number" min="1901" max="2099" value="" placeholder="如 1995" aria-label="年" />
+              <input id="inputYear" type="number" min="1901" max="2099" value="" placeholder="1996" aria-label="年" />
               <span class="unit">年</span>
               <input id="inputMonth" type="number" min="1" max="12" value="" placeholder="月" aria-label="月" />
               <span class="unit">月</span>
@@ -136,196 +137,193 @@
             </div>
           </div>
 
-          <div class="field">
-            <label>出生时刻（24小时制）</label>
+          <div class="field field-time-group">
+            <div class="field-label-row">
+              <label>③ 出生时间（大概就行）</label>
+              <button type="button" class="btn-link tiny-link" id="btnTimeUnknown">不太清楚时间？</button>
+            </div>
             <div class="inline-inputs">
-              <input id="inputHour" type="number" min="0" max="23" value="" placeholder="时" aria-label="时" />
-              <span class="unit">时</span>
-              <input id="inputMinute" type="number" min="0" max="59" value="" placeholder="分" aria-label="分" />
+              <input id="inputHour" type="number" min="0" max="23" value="" placeholder="如 10" aria-label="时" />
+              <span class="unit">点</span>
+              <input id="inputMinute" type="number" min="0" max="59" value="" placeholder="00" aria-label="分" />
               <span class="unit">分</span>
             </div>
           </div>
 
           <div class="field field-city">
-            <label for="inputCity">出生地点（全国 3,251 县级以上地区）</label>
+            <label for="inputCity">④ 出生城市</label>
             <div class="city-combo">
-              <input id="inputCity" type="text" value="" placeholder="搜索省/市/县/区，如 北京、大理、海淀、成都" />
+              <input id="inputCity" type="text" value="" placeholder="输入城市或县区，如 北京、成都、广州" />
               <div id="cityDropdown" class="city-dropdown hidden"></div>
             </div>
           </div>
 
-          <div class="field">
-            <label for="inputLon">经度（选地点自动填入）</label>
-            <div class="inline-inputs">
-              <input id="inputLon" type="number" step="0.01" min="-180" max="180" value="" placeholder="120.00" />
-              <span class="unit">°E</span>
-              <label class="tst-check">
-                <input id="inputUseTST" type="checkbox" checked />
-                <span>真太阳时</span>
-              </label>
+          <!-- 专业参数默认收起，普通用户完全不用操心 -->
+          <details class="advanced-fold span-full">
+            <summary>⚙ 高级校准（经度 / 真太阳时 / 查看年份，一般不用改）</summary>
+            <div class="advanced-fold-grid">
+              <div class="field">
+                <label for="inputLon">出生地经度（选城市自动填）</label>
+                <div class="inline-inputs">
+                  <input id="inputLon" type="number" step="0.01" min="-180" max="180" value="" placeholder="120.00" />
+                  <span class="unit">°E</span>
+                  <label class="tst-check">
+                    <input id="inputUseTST" type="checkbox" checked />
+                    <span>真太阳时</span>
+                  </label>
+                </div>
+              </div>
+              <div class="field">
+                <label for="inputTargetYear">重点查看年份</label>
+                <div class="inline-inputs">
+                  <input id="inputTargetYear" type="number" min="1950" max="2060" value="2027" />
+                  <span class="unit">年</span>
+                </div>
+              </div>
             </div>
-          </div>
+          </details>
 
-          <div class="field">
-            <label for="inputTargetYear">重点查看流年</label>
-            <div class="inline-inputs">
-              <input id="inputTargetYear" type="number" min="1950" max="2060" value="2027" />
-              <span class="unit">年</span>
-            </div>
-          </div>
-
-          <div class="field field-submit">
+          <div class="field field-submit span-full">
             <div class="submit-btn-group">
               <button type="submit" class="btn btn-sun btn-lg">
-                <span>开启我的和光星图 →</span>
+                <span>开启今日和光 →</span>
               </button>
               <button type="button" id="btnResetSingle" class="btn btn-soft btn-reset" title="清空当前输入">清空</button>
-              <button type="button" id="btnCancelEdit" class="btn btn-soft btn-reset hidden">返回结果</button>
+              <button type="button" id="btnCancelEdit" class="btn btn-soft btn-reset hidden">返回</button>
             </div>
           </div>
         </form>
       </section>
 
       <div class="intake-foot-note">
-        <span>🔒 生辰信息仅存本地浏览器</span>
+        <span>🔒 仅存你的手机本地，绝不上传</span>
         <span>·</span>
-        <span>精准真太阳时与临界时辰校对</span>
-        <span>·</span>
-        <span>支持随时一键分享给朋友</span>
+        <span>后台自动校准真太阳时</span>
       </div>
     </section>
 
     <!-- ================================================================
-         阶段二：沉浸分幕工作空间（排盘后自动展示，一屏只专注一个独立模块）
+         阶段二：手机 App 级极简工作空间（移动端底部 4 Tab，桌面端顶部 4 Tab）
          ================================================================ -->
     <div id="workspaceStage" class="workspace-stage hidden">
-      <!-- 极简档案摘要条（表单收起后的优雅形态） -->
+      <!-- 桌面端极简档案条（手机端自动隐藏，不抢首屏视野） -->
       <div class="profile-summary-bar" id="profileSummaryBar">
         <div class="profile-summary-info">
-          <strong id="summaryName">我的命盘</strong>
+          <strong id="summaryName">我的档案</strong>
           <span class="summary-sep">·</span>
-          <span id="summaryPillars" class="summary-pillars">四柱</span>
-          <span class="summary-sep">·</span>
-          <span id="summaryMeta" class="summary-meta">农历与真太阳时</span>
+          <span id="summaryPillars" class="summary-pillars hidden">四柱</span>
+          <span id="summaryMeta" class="summary-meta">出生信息</span>
         </div>
         <div class="profile-summary-actions">
-          <button type="button" class="btn btn-soft btn-sm" id="btnEditProfile">✎ 修改生辰</button>
-          <button type="button" class="btn btn-sun-outline btn-sm" id="btnExportCard">🖼 海报色卡</button>
-          <button type="button" class="btn btn-sun btn-sm" id="btnQuickShareResult">📤 分享结果</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btnEditProfile">✎ 换人 / 修改</button>
+          <button type="button" class="btn btn-sun-outline btn-sm" id="btnExportCard">🖼 日签海报</button>
+          <button type="button" class="btn btn-sun btn-sm" id="btnQuickShareResult">📤 分享给朋友</button>
         </div>
       </div>
 
-      <!-- 全站唯一主导航栏（旗舰四栏架构：今日和光 · 易经 64 卦 · 专属决策信 · 专业星图依据） -->
-      <nav id="primaryNav" class="primary-page-nav flagship-nav" role="tablist" aria-label="四大核心体验切换">
+      <!-- 全站唯一主导航栏（桌面顶栏 / 手机底部固定 App Tab 栏） -->
+      <nav id="primaryNav" class="primary-page-nav flagship-nav" role="tablist" aria-label="四大功能切换">
         <button type="button" class="primary-nav-tab active" data-page="dao">
-          <span class="nav-idx">1</span>
-          <span class="nav-text"><strong>☀ 今日和光</strong><small>30秒日签 · 痛点入口</small></span>
+          <span class="nav-icon" aria-hidden="true">☀</span>
+          <span class="nav-text"><strong>今日签</strong><small>每天 30 秒</small></span>
         </button>
         <button type="button" class="primary-nav-tab" data-page="iching">
-          <span class="nav-idx">2</span>
-          <span class="nav-text"><strong>☯ 易经 64 卦</strong><small>眼前起卦 · 命卦合参</small></span>
+          <span class="nav-icon" aria-hidden="true">☯</span>
+          <span class="nav-text"><strong>问一卦</strong><small>纠结小事起卦</small></span>
         </button>
         <button type="button" class="primary-nav-tab" data-page="letter">
-          <span class="nav-idx">3</span>
-          <span class="nav-text"><strong>✉ 专属决策信</strong><small>婚期 · 事业 · 合盘</small></span>
+          <span class="nav-icon" aria-hidden="true">✉</span>
+          <span class="nav-text"><strong>解心事</strong><small>感情 · 事业 · 合盘</small></span>
         </button>
         <button type="button" class="primary-nav-tab" data-page="pro">
-          <span class="nav-idx">4</span>
-          <span class="nav-text"><strong>🧭 专业星图依据</strong><small>八字细盘 · 流月 · 紫微</small></span>
+          <span class="nav-icon" aria-hidden="true">🧭</span>
+          <span class="nav-text"><strong>专业盘</strong><small>八字 · 紫微</small></span>
         </button>
       </nav>
 
-      <!-- 临界时辰提醒（若有则轻盈置于导航下方） -->
-      <section id="boundaryBanner" class="boundary-banner hidden" role="region" aria-label="临界时辰校对提醒"></section>
+      <!-- 临界时辰提醒（仅在真的压线时轻盈显示） -->
+      <section id="boundaryBanner" class="boundary-banner hidden" role="region" aria-label="临界时间校对提醒"></section>
 
-      <!-- ================= 第一层：极简 30 秒今日和光日签 + 四大痛点决策入口 ================= -->
+      <!-- ================= 第 1 栏：☀ 今日签（极简高颜值日签 + 4 个高频心事入口） ================= -->
       <section id="pageDao" class="page-panel">
         <section class="card dao-front-card reveal-section" id="secDaoFront">
           <div class="dao-front-head">
             <div>
-              <span class="pill pill-mint">今日 30 秒 · 专属和光日签</span>
-              <h2 class="card-title" id="daoFrontTitle">今日专属道家养气签</h2>
+              <span class="pill pill-mint" id="daoFrontKicker">今日 30 秒提醒</span>
+              <h2 class="card-title" id="daoFrontTitle">今日状态</h2>
             </div>
             <div class="dao-front-badges" id="daoFrontMeta"></div>
           </div>
           <div class="dao-front-body" id="daoFrontBody"></div>
         </section>
 
-        <!-- 四大高频痛点直达入口（对标测测×白桃星球的核心差异化：不甩术语，直接解心事） -->
+        <!-- 四大高频心事直达入口（零术语、大字标题、一秒看懂） -->
         <section class="card pain-hub-card reveal-section" id="secPainHub">
-          <div class="card-head compact">
-            <div>
-              <span class="pill pill-sun">专属决策信 · 一针见血</span>
-              <h2 class="card-title">此刻，你最想先解开哪一件心事？</h2>
-              <p class="pain-hub-sub">底层用真太阳时八字、紫微十二宫与 64 卦算准依据，前台只给你看得懂的《专属决策信》与鲜明生活例子</p>
-            </div>
+          <div class="pain-hub-head">
+            <h2 class="card-title sm">此刻最想看清哪件事？</h2>
           </div>
           <div class="pain-grid" id="painPointGrid">
             <button type="button" class="pain-tile" data-open-letter="marriage">
               <div class="pain-tile-top">
                 <span class="pain-icon">💞</span>
-                <span class="pain-live-badge" id="painBadgeMarriage">感情婚期信号</span>
+                <span class="pain-live-badge" id="painBadgeMarriage">婚运指数</span>
               </div>
-              <strong class="pain-tile-title">感情与婚期决策</strong>
-              <p class="pain-tile-desc" id="painDescMarriage">今年能不能定下来？红鸾天喜与最佳推进月份一页看透。</p>
-              <span class="pain-tile-cta">拆开这封决策信 →</span>
+              <strong class="pain-tile-title">感情与婚期</strong>
+              <p class="pain-tile-desc" id="painDescMarriage">今年能不能定下来？最佳月份在几月。</p>
             </button>
 
             <button type="button" class="pain-tile" data-open-letter="career">
               <div class="pain-tile-top">
                 <span class="pain-icon">💼</span>
-                <span class="pain-live-badge" id="painBadgeCareer">事业与财运</span>
+                <span class="pain-live-badge" id="painBadgeCareer">年度节奏</span>
               </div>
-              <strong class="pain-tile-title">事业跳槽与副业</strong>
-              <p class="pain-tile-desc" id="painDescCareer">该冲刺晋升、副业试水还是先稳现金流？卡准顺风窗口。</p>
-              <span class="pain-tile-cta">拆开这封决策信 →</span>
+              <strong class="pain-tile-title">事业与跳槽</strong>
+              <p class="pain-tile-desc" id="painDescCareer">适合跳槽、副业还是先稳住？</p>
             </button>
 
             <button type="button" class="pain-tile" data-open-letter="pair">
               <div class="pain-tile-top">
                 <span class="pain-icon">🤝</span>
-                <span class="pain-live-badge" id="painBadgePair">双人关系合盘</span>
+                <span class="pain-live-badge" id="painBadgePair">测双人默契</span>
               </div>
-              <strong class="pain-tile-title">和 TA 到底合不合</strong>
-              <p class="pain-tile-desc" id="painDescPair">谁在滋养谁、吵架根源在哪、两人哪几个月最同频。</p>
-              <span class="pain-tile-cta">测合盘并写信 →</span>
+              <strong class="pain-tile-title">和 TA 合不合</strong>
+              <p class="pain-tile-desc" id="painDescPair">谁更滋养谁、怎么相处少吵架。</p>
             </button>
 
             <button type="button" class="pain-tile" data-open-letter="iching">
               <div class="pain-tile-top">
                 <span class="pain-icon">☯</span>
-                <span class="pain-live-badge" id="painBadgeIching">易经 64 卦</span>
+                <span class="pain-live-badge" id="painBadgeIching">3 秒给答案</span>
               </div>
-              <strong class="pain-tile-title">眼前二选一起一卦</strong>
-              <p class="pain-tile-desc" id="painDescIching">当下纠结某件具体小事？静心 3 秒起卦，命卦合参直给进退。</p>
-              <span class="pain-tile-cta">静心起卦写信 →</span>
+              <strong class="pain-tile-title">纠结起一卦</strong>
+              <p class="pain-tile-desc" id="painDescIching">眼前拿不准的小事，静心起一卦。</p>
             </button>
           </div>
         </section>
 
-        <!-- 整月专属择吉万年历（默认优雅收起，点按展开，让首页始终轻盈呼吸） -->
-        <section class="card almanac-card reveal-section" id="secAlmanac">
+        <!-- 挑本月好日子（默认折叠，清爽占 1 行） -->
+        <section class="card almanac-card compact-card reveal-section" id="secAlmanac">
           <div class="almanac-collapse-bar" id="almanacCollapseToggle" role="button" tabindex="0" aria-expanded="false">
             <div class="almanac-collapse-left">
-              <span class="pill pill-sky">个人专属万年历</span>
+              <span class="almanac-cal-icon" aria-hidden="true">📅</span>
               <div>
-                <strong class="almanac-collapse-title">展开整月千人千面择吉日历（挑领证 / 签约 / 搬家好日子）</strong>
-                <p class="almanac-collapse-sub">按你的八字喜用动态筛出每月前 5 个顺风高光日与当日吉时</p>
+                <strong class="almanac-collapse-title">挑本月好日子（领证 / 面试 / 搬家）</strong>
+                <p class="almanac-collapse-sub">帮你挑出本月最顺的 5 个日子和吉时</p>
               </div>
             </div>
-            <span class="btn btn-soft btn-sm" id="btnToggleAlmanacLabel">展开日历 ▾</span>
+            <span class="btn btn-soft btn-sm" id="btnToggleAlmanacLabel">展开 ▾</span>
           </div>
 
           <div id="almanacBodyWrap" class="almanac-body-wrap hidden">
-            <div class="card-head" style="margin-top:18px;">
+            <div class="card-head" style="margin-top:16px;">
               <div>
-                <h2 class="card-title">个人专属养气日历 · 挑好日子</h2>
+                <h2 class="card-title sm">本月专属好日子</h2>
               </div>
               <div class="almanac-goals" id="almanacGoalTabs" role="tablist" aria-label="择吉场景筛选">
-                <button type="button" class="topic-tab active" data-goal="overall">✨ 综合日运</button>
-                <button type="button" class="topic-tab" data-goal="marriage">💍 领证 / 订婚</button>
-                <button type="button" class="topic-tab" data-goal="career">💼 面试 / 签约</button>
-                <button type="button" class="topic-tab" data-goal="move">🏠 搬家 / 置业</button>
+                <button type="button" class="topic-tab active" data-goal="overall">✨ 综合</button>
+                <button type="button" class="topic-tab" data-goal="marriage">💍 领证</button>
+                <button type="button" class="topic-tab" data-goal="career">💼 面试签约</button>
+                <button type="button" class="topic-tab" data-goal="move">🏠 搬家</button>
               </div>
             </div>
 
@@ -336,8 +334,8 @@
                 <button type="button" class="btn btn-soft btn-sm" id="btnAlmNextMonth">下月 ›</button>
               </div>
               <div class="almanac-jump-group">
-                <button type="button" class="btn btn-soft btn-sm" id="btnAlmToday">回到今天</button>
-                <button type="button" class="btn btn-sun-outline btn-sm" id="btnAlmJumpBest">跳到流年高光月</button>
+                <button type="button" class="btn btn-soft btn-sm" id="btnAlmToday">今天</button>
+                <button type="button" class="btn btn-sun-outline btn-sm" id="btnAlmJumpBest">去高光月</button>
               </div>
             </div>
 
@@ -354,54 +352,48 @@
             </div>
           </div>
         </section>
-
-        <div class="page-next-guide">
-          <span>眼下有纠结的具体事，想直接起一卦看看进退？或查看底层精确星图？</span>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sun" data-goto-page="iching">☯ 去「易经 64 卦」起一卦 →</button>
-            <button type="button" class="btn btn-sun-outline" data-goto-page="pro">展开「专业星图依据」</button>
-          </div>
-        </div>
       </section>
 
-      <!-- ================= 第二栏：独立「☯ 易经 64 卦」（点开即起卦 + 命卦合参《决策信》 + DeepSeek 精写） ================= -->
+      <!-- ================= 第 2 栏：☯ 问一卦（极简起卦 → 先给 3 秒白话结论，专业卦象折叠） ================= -->
       <section id="pageIching" class="page-panel hidden">
         <section class="card iching-card reveal-section" id="secIChing">
           <div class="card-head compact">
             <div>
-              <span class="pill pill-gold">易经 64 卦 · 梅花易数 × 命卦合参</span>
-              <h2 class="card-title">点开即起卦 · 看看眼下这件事该进还是该守</h2>
+              <span class="pill pill-sun">易经 64 卦 · 眼前小事决策</span>
+              <h2 class="card-title">心里有拿不准的事？静心起一卦</h2>
             </div>
-            <span class="strength-chip">易经决当下 · 道家稳心神 · 八字定大势</span>
           </div>
 
           <p class="iching-intro">
-            心里有拿不准的具体事（比如“2027年要不要结婚”“这份新工作去不去”），静心默念 3 秒点起卦——系统会排出本卦、互卦、变卦并与你的八字喜用神合参，同时自动为你生成下方的《命卦合参决策信》，支持一键调用 DeepSeek 深度精写。
+            心里默念 3 秒你纠结的事（比如“这份新工作去不去”），直接点按钮——先用大白话告诉你<strong>该进还是该缓</strong>。
           </p>
 
-          <form id="ichingForm" class="iching-form" autocomplete="off">
+          <form id="ichingForm" class="iching-form simple-iching-form" autocomplete="off">
             <div class="iching-input-main">
-              <input id="inputHexQuestion" type="text" placeholder="写下此刻纠结的一件事（选填），如：这份新工作机会适合跳过去吗？" />
+              <input id="inputHexQuestion" type="text" placeholder="写下你此刻纠结的事（选填），如：这份新工作去不去？" />
             </div>
-            <div class="iching-nums">
-              <input id="inputHexNum1" type="number" min="1" max="999" placeholder="心念数1(选填)" aria-label="心念数字1" />
-              <input id="inputHexNum2" type="number" min="1" max="999" placeholder="心念数2(选填)" aria-label="心念数字2" />
-            </div>
+            <details class="mini-fold">
+              <summary>想自己报两个数字起卦？（选填）</summary>
+              <div class="iching-nums" style="margin-top:10px;">
+                <input id="inputHexNum1" type="number" min="1" max="999" placeholder="第 1 个数" aria-label="心念数字1" />
+                <input id="inputHexNum2" type="number" min="1" max="999" placeholder="第 2 个数" aria-label="心念数字2" />
+              </div>
+            </details>
             <div class="iching-btns">
-              <button type="submit" class="btn btn-sun" id="btnCastHex">☯ 静心感应起一卦</button>
-              <button type="button" class="btn btn-soft hidden" id="btnClearHex">清空卦象</button>
+              <button type="submit" class="btn btn-sun btn-lg" id="btnCastHex">☯ 静心起一卦</button>
+              <button type="button" class="btn btn-soft hidden" id="btnClearHex">重新起卦</button>
             </div>
           </form>
 
           <div id="ichingResultBox" class="iching-result hidden" aria-live="polite"></div>
         </section>
 
-        <!-- 起卦后自动展开的《命卦合参专属决策信》（完整保留一键生成本地决策信 + DeepSeek 深度精写） -->
+        <!-- 起卦后展开的解卦建议信（支持 DeepSeek 一键深度精写） -->
         <article class="card decision-letter-card hidden" id="ichingLetterCard">
           <div class="letter-paper-head">
             <div class="letter-seal-wrap">
               <div class="letter-seal-eyes" aria-hidden="true">
-                <svg viewBox="0 0 60 60" width="38" height="38" fill="none">
+                <svg viewBox="0 0 60 60" width="36" height="36" fill="none">
                   <rect width="60" height="60" rx="14" fill="#1668B2" />
                   <circle cx="17.5" cy="31" r="13.5" fill="#FAF2E3" />
                   <circle cx="42.5" cy="31.5" r="13.5" fill="#FAF2E3" />
@@ -410,14 +402,13 @@
                 </svg>
               </div>
               <div>
-                <div class="letter-salutation" id="ichingLetterSalutation">致：我的命卦合参决策信</div>
+                <div class="letter-salutation" id="ichingLetterSalutation">给你的一封解卦建议信</div>
                 <div class="letter-evidence-strip" id="ichingLetterEvidenceStrip"></div>
               </div>
             </div>
             <div class="letter-head-actions">
-              <span class="ai-mode-badge" id="ichingLetterSourceBadge">☀ 本地命卦合参即刻生成</span>
-              <button type="button" class="btn btn-soft btn-sm" id="btnGenIchingLetterLocal">✉ 重写本地决策信</button>
-              <button type="button" class="btn btn-sun btn-sm" id="btnUpgradeIchingLetterAI">✨ 用 DeepSeek 深度精写</button>
+              <span class="ai-mode-badge" id="ichingLetterSourceBadge">☀ 基础解读</span>
+              <button type="button" class="btn btn-sun btn-sm" id="btnUpgradeIchingLetterAI">✨ DeepSeek 深度解读</button>
             </div>
           </div>
 
@@ -425,79 +416,68 @@
 
           <div class="letter-paper-foot">
             <div class="letter-foot-left">
-              <button type="button" class="btn btn-soft btn-sm" id="btnCopyIchingLetter">📋 复制这封决策信</button>
-              <button type="button" class="btn btn-sun-outline btn-sm" id="btnIchingLetterContinueAi">💬 带着这一卦继续追问 →</button>
-            </div>
-            <div class="letter-foot-right">
-              <button type="button" class="btn btn-soft btn-sm" data-goto-page="letter">✉ 去看婚期 / 事业 / 合盘决策信</button>
+              <button type="button" class="btn btn-soft btn-sm" id="btnCopyIchingLetter">📋 复制建议</button>
+              <button type="button" class="btn btn-soft btn-sm hidden" id="btnGenIchingLetterLocal">恢复基础版</button>
+              <button type="button" class="btn btn-sun-outline btn-sm" id="btnIchingLetterContinueAi">💬 接着问 AI →</button>
             </div>
           </div>
         </article>
-
-        <div class="page-next-guide">
-          <span>这一卦已自动同步挂载到全站 AI 顾问；想继续拆解婚期、事业跳槽或双人合盘？</span>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sun" data-goto-page="letter">进入「专属决策信」 →</button>
-            <button type="button" class="btn btn-sun-outline" data-goto-page="pro">查看「专业星图依据」</button>
-          </div>
-        </div>
       </section>
 
-      <!-- ================= 第三栏：三大痛点《专属决策信》（婚期 / 事业 / 双人合盘） ================= -->
+      <!-- ================= 第 3 栏：✉ 解心事（先看 3 秒大字结论卡，长文与依据一键展开） ================= -->
       <section id="pageLetter" class="page-panel hidden">
         <div class="letter-scene-bar">
-          <div class="letter-scene-tabs" id="letterSceneTabs" role="tablist" aria-label="三大决策信场景">
+          <div class="letter-scene-tabs" id="letterSceneTabs" role="tablist" aria-label="三大心事场景">
             <button type="button" class="bazi-subtab active" data-letter-scene="marriage">💞 感情婚期</button>
             <button type="button" class="bazi-subtab" data-letter-scene="career">💼 事业跳槽</button>
-            <button type="button" class="bazi-subtab" data-letter-scene="pair">🤝 双人合盘</button>
+            <button type="button" class="bazi-subtab" data-letter-scene="pair">🤝 和 TA 合盘</button>
           </div>
-          <button type="button" class="btn btn-soft btn-sm" data-goto-page="pro">🔍 查底层星图依据</button>
         </div>
 
-        <!-- 场景定制输入区（感情 / 事业 2 秒选现状） -->
+        <!-- 极简现状筛选条（选完自动刷新结论） -->
         <section class="card letter-setup-card" id="letterStandardSetup">
           <div class="letter-setup-row">
-            <span class="guided-step-tag">① 你当前的现实状态</span>
+            <span class="guided-step-tag">你目前的状态（点选更准）</span>
             <div class="reality-options" id="letterRealityOptions"></div>
           </div>
           <div class="letter-setup-input-row">
-            <input id="inputLetterFocus" type="text" placeholder="补充一句你最想弄清的细节（选填），如：2027年能不能定下来？" />
-            <button type="button" class="btn btn-sun" id="btnGenLetterLocal">✉ 生成专属决策信</button>
-            <button type="button" class="btn btn-sun-outline" id="btnGenLetterDeepSeek">✨ DeepSeek 深度精写</button>
+            <input id="inputLetterFocus" type="text" placeholder="想补充一句具体问题？（选填），如：今年能定下来吗？" />
+            <button type="button" class="btn btn-sun" id="btnGenLetterDeepSeek">✨ AI 深度解读</button>
+            <button type="button" class="btn btn-soft btn-sm hidden" id="btnGenLetterLocal">刷新</button>
           </div>
         </section>
 
-        <!-- 场景内嵌：双人合盘录入与详表（计算后自动同步生成《双人关系决策信》） -->
+        <!-- 场景内嵌：双人合盘极简录入（同样去掉经度/乾造坤造等吓人词） -->
         <div id="letterPairWrap" class="hidden">
           <div id="pairView" class="view-stack">
             <section class="card pair-input-card">
-              <div class="card-head">
+              <div class="card-head compact">
                 <div>
-                  <span class="pill pill-coral">双人和光合盘 · 关系决策</span>
-                  <h2 class="card-title">五行互补 · 夫妻宫感应 · 双人婚期与流月同频</h2>
+                  <span class="pill pill-sun">双人关系默契</span>
+                  <h2 class="card-title sm">填一下 TA 的生日，看你们合不合</h2>
                 </div>
-                <div class="scene-switch" id="pairSceneSwitch" role="tablist" aria-label="合盘场景">
-                  <button type="button" class="switch-btn active" data-scene="love">💞 感情伴侣</button>
-                  <button type="button" class="switch-btn" data-scene="business">🤝 事业合伙</button>
-                  <button type="button" class="switch-btn" data-scene="friend">🌿 挚友家人</button>
+                <div class="scene-switch" id="pairSceneSwitch" role="tablist" aria-label="关系类型">
+                  <button type="button" class="switch-btn active" data-scene="love">💞 伴侣</button>
+                  <button type="button" class="switch-btn" data-scene="business">🤝 合伙</button>
+                  <button type="button" class="switch-btn" data-scene="friend">🌿 好友</button>
                 </div>
               </div>
 
               <div class="pair-setup-grid">
                 <div class="pair-person-box is-a">
                   <div class="pair-person-head">
-                    <span class="person-tag tag-a">甲方 · 已载入你的命盘</span>
-                    <button type="button" class="btn-link" id="btnEditPersonA">修改甲方生辰 →</button>
+                    <span class="person-tag tag-a">你（已自动载入）</span>
+                    <button type="button" class="btn-link" id="btnEditPersonA">修改 →</button>
                   </div>
                   <div id="pairPersonASummary" class="person-a-summary"></div>
                 </div>
 
                 <form id="pairForm" class="pair-person-box is-b" autocomplete="off">
                   <div class="pair-person-head">
-                    <span class="person-tag tag-b">乙方 · 对方信息</span>
+                    <span class="person-tag tag-b">TA 的信息</span>
                     <div class="pair-b-tools">
-                      <select id="pairSavedBSelect" aria-label="从已存档案导入乙方">
-                        <option value="">导入已存档案…</option>
+                      <select id="pairSavedBSelect" aria-label="从已存档案导入对方">
+                        <option value="">已存档案…</option>
                       </select>
                       <div class="calendar-switch mini">
                         <button type="button" class="switch-btn active" data-bcal="lunar" id="btnBCalLunar">农历</button>
@@ -508,26 +488,26 @@
 
                   <div class="pair-b-grid">
                     <div class="field">
-                      <label for="inputBName">对方称呼</label>
-                      <input id="inputBName" type="text" value="" placeholder="输入称呼，如：伴侣 / 合伙人" />
+                      <label for="inputBName">TA 的称呼</label>
+                      <input id="inputBName" type="text" value="" placeholder="如：TA / 对象" />
                     </div>
                     <div class="field">
-                      <label>对方性别</label>
+                      <label>TA 是</label>
                       <div class="gender-group">
                         <label class="radio-pill">
                           <input type="radio" name="genderB" value="male" checked />
-                          <span>男 · 乾造</span>
+                          <span>男生</span>
                         </label>
                         <label class="radio-pill">
                           <input type="radio" name="genderB" value="female" />
-                          <span>女 · 坤造</span>
+                          <span>女生</span>
                         </label>
                       </div>
                     </div>
                     <div class="field span-2">
-                      <label>出生年月日</label>
+                      <label>TA 的出生日期</label>
                       <div class="inline-inputs">
-                        <input id="inputBYear" type="number" min="1901" max="2099" value="" placeholder="如 1996" aria-label="对方年" />
+                        <input id="inputBYear" type="number" min="1901" max="2099" value="" placeholder="1996" aria-label="对方年" />
                         <span class="unit">年</span>
                         <input id="inputBMonth" type="number" min="1" max="12" value="" placeholder="月" aria-label="对方月" />
                         <span class="unit">月</span>
@@ -540,60 +520,65 @@
                       </div>
                     </div>
                     <div class="field">
-                      <label>出生时刻</label>
+                      <label>出生时间（大概就行）</label>
                       <div class="inline-inputs">
-                        <input id="inputBHour" type="number" min="0" max="23" value="" placeholder="时" aria-label="对方时" />
-                        <span class="unit">时</span>
-                        <input id="inputBMinute" type="number" min="0" max="59" value="" placeholder="分" aria-label="对方分" />
+                        <input id="inputBHour" type="number" min="0" max="23" value="" placeholder="12" aria-label="对方时" />
+                        <span class="unit">点</span>
+                        <input id="inputBMinute" type="number" min="0" max="59" value="" placeholder="00" aria-label="对方分" />
                         <span class="unit">分</span>
                       </div>
                     </div>
                     <div class="field">
-                      <label for="inputBLon">经度 / 真太阳时</label>
-                      <div class="inline-inputs">
-                        <input id="inputBLon" type="number" step="0.01" min="-180" max="180" value="" placeholder="120.00" />
-                        <span class="unit">°E</span>
-                        <label class="tst-check">
-                          <input id="inputBUseTST" type="checkbox" checked />
-                          <span>真太阳时</span>
-                        </label>
-                      </div>
-                    </div>
-                    <div class="field span-2">
-                      <label for="inputBCity">对方出生地点（全国 3,251 县级以上地区）</label>
+                      <label for="inputBCity">TA 的出生城市</label>
                       <div class="city-combo" id="cityBCombo">
-                        <input id="inputBCity" type="text" value="" placeholder="搜索省/市/县/区，如 上海、杭州、南山、成都" />
+                        <input id="inputBCity" type="text" value="" placeholder="如 上海、杭州、成都" />
                         <div id="cityBDropdown" class="city-dropdown hidden"></div>
                       </div>
                     </div>
+                    <details class="mini-fold span-2">
+                      <summary>⚙ 高级校准（经度 / 年份，一般不用改）</summary>
+                      <div class="advanced-fold-grid" style="margin-top:8px;">
+                        <div class="field">
+                          <label for="inputBLon">经度 / 真太阳时</label>
+                          <div class="inline-inputs">
+                            <input id="inputBLon" type="number" step="0.01" min="-180" max="180" value="" placeholder="120.00" />
+                            <span class="unit">°E</span>
+                            <label class="tst-check">
+                              <input id="inputBUseTST" type="checkbox" checked />
+                              <span>真太阳时</span>
+                            </label>
+                          </div>
+                        </div>
+                        <div class="field">
+                          <label for="inputPairYear">查看年份</label>
+                          <input id="inputPairYear" type="number" min="1950" max="2060" value="2027" />
+                        </div>
+                      </div>
+                    </details>
                   </div>
 
                   <div class="pair-submit-row">
-                    <div class="pair-year-inline">
-                      <label for="inputPairYear">合看年份</label>
-                      <input id="inputPairYear" type="number" min="1950" max="2060" value="2027" />
-                    </div>
-                    <button type="button" class="btn btn-soft" id="btnResetPairB">清空</button>
-                    <button type="button" class="btn btn-soft" id="btnSaveProfileB">保存对方档案</button>
-                    <button type="submit" class="btn btn-sun">生成双人合盘与决策信</button>
+                    <button type="submit" class="btn btn-sun" style="flex:1;">测测我们合不合 →</button>
+                    <button type="button" class="btn btn-soft btn-sm" id="btnResetPairB">清空</button>
+                    <button type="button" class="btn btn-soft btn-sm" id="btnSaveProfileB">保存</button>
                   </div>
                 </form>
               </div>
             </section>
 
             <section id="pairEmptyState" class="card empty-state-card compact-empty">
-              <h3>填好右侧乙方信息，即可解锁双人合盘与《关系决策信》</h3>
-              <p>自动计算五行双向滋养、日柱宫位感应、同年婚期同频度与 12 流月叠加曲线。</p>
+              <h3>填好 TA 的生日，立刻看你们合不合</h3>
+              <p>一眼看清：默契打分、谁更滋养谁、今年哪几个月最甜蜜，以及最容易拌嘴的月份。</p>
             </section>
           </div>
         </div>
 
-        <!-- 核心信笺卡片：《专属决策信》（奶油信纸风 + 蓝底大眼睛印章 + 四段式结构 + DeepSeek 流式精写） -->
+        <!-- 核心结论卡片：先看 3 秒大字总结 + 关键月份，详细长文折叠在下方 -->
         <article class="card decision-letter-card" id="decisionLetterCard">
           <div class="letter-paper-head">
             <div class="letter-seal-wrap">
               <div class="letter-seal-eyes" aria-hidden="true">
-                <svg viewBox="0 0 60 60" width="38" height="38" fill="none">
+                <svg viewBox="0 0 60 60" width="36" height="36" fill="none">
                   <rect width="60" height="60" rx="14" fill="#1668B2" />
                   <circle cx="17.5" cy="31" r="13.5" fill="#FAF2E3" />
                   <circle cx="42.5" cy="31.5" r="13.5" fill="#FAF2E3" />
@@ -602,13 +587,13 @@
                 </svg>
               </div>
               <div>
-                <div class="letter-salutation" id="letterSalutation">致：我的专属决策信</div>
+                <div class="letter-salutation" id="letterSalutation">你的专属建议</div>
                 <div class="letter-evidence-strip" id="letterEvidenceStrip"></div>
               </div>
             </div>
             <div class="letter-head-actions">
-              <span class="ai-mode-badge" id="letterSourceBadge">☀ 本地四维引擎即刻生成</span>
-              <button type="button" class="btn btn-sun btn-sm" id="btnUpgradeLetterAI">✨ 用 DeepSeek 深度精写</button>
+              <span class="ai-mode-badge" id="letterSourceBadge">☀ 基础解读</span>
+              <button type="button" class="btn btn-sun btn-sm" id="btnUpgradeLetterAI">✨ DeepSeek 深度写信</button>
             </div>
           </div>
 
@@ -616,96 +601,104 @@
 
           <div class="letter-paper-foot">
             <div class="letter-foot-left">
-              <button type="button" class="btn btn-soft btn-sm" id="btnCopyLetter">📋 复制整封决策信</button>
-              <button type="button" class="btn btn-sun-outline btn-sm" id="btnLetterContinueAi">💬 顺着这封信继续追问 →</button>
-            </div>
-            <div class="letter-foot-right">
-              <button type="button" class="btn btn-soft btn-sm" data-goto-page="pro">🔍 查看完整专业星图依据</button>
+              <button type="button" class="btn btn-soft btn-sm" id="btnCopyLetter">📋 复制建议</button>
+              <button type="button" class="btn btn-sun-outline btn-sm" id="btnLetterContinueAi">💬 接着问 AI →</button>
             </div>
           </div>
         </article>
 
-        <!-- 双人合盘详细图表证据区（放在《双人关系决策信》下方，先给结论再给图表证据） -->
-        <div id="pairResultRoot" class="view-stack hidden" style="margin-top:20px;">
-          <section class="card pair-hero-card" id="pairHeroCard"></section>
+        <!-- 双人合盘详细专业图表（默认优雅折叠，想看五维图与流月曲线一点就展开） -->
+        <div id="pairResultRoot" class="view-stack hidden" style="margin-top:16px;">
+          <details class="pro-fold-box card">
+            <summary class="pro-fold-summary">📊 展开看完整双人合盘图表与 12 个月默契曲线 ▾</summary>
+            <div class="view-stack" style="margin-top:16px;">
+              <section class="card pair-hero-card" id="pairHeroCard"></section>
 
-          <section class="two-col-grid">
-            <div class="card">
-              <div class="card-head compact">
-                <div>
-                  <span class="pill pill-sun">五维量化</span>
-                  <h3 class="card-title sm">合盘契合度维度拆解</h3>
+              <section class="two-col-grid">
+                <div class="card">
+                  <div class="card-head compact">
+                    <div>
+                      <span class="pill pill-sun">五维量化</span>
+                      <h3 class="card-title sm">合盘契合度维度拆解</h3>
+                    </div>
+                  </div>
+                  <div id="pairDimensionsBox" class="elements-bars"></div>
                 </div>
-              </div>
-              <div id="pairDimensionsBox" class="elements-bars"></div>
-            </div>
-            <div class="card">
-              <div class="card-head compact">
-                <div>
-                  <span class="pill pill-mint">五行互补</span>
-                  <h3 class="card-title sm">双向能量滋养流向</h3>
+                <div class="card">
+                  <div class="card-head compact">
+                    <div>
+                      <span class="pill pill-mint">五行互补</span>
+                      <h3 class="card-title sm">双向能量滋养流向</h3>
+                    </div>
+                    <span class="strength-chip" id="pairCompTag"></span>
+                  </div>
+                  <div id="pairComplementBox"></div>
                 </div>
-                <span class="strength-chip" id="pairCompTag"></span>
-              </div>
-              <div id="pairComplementBox"></div>
-            </div>
-          </section>
+              </section>
 
-          <section class="two-col-grid">
-            <div class="card">
-              <div class="card-head compact">
-                <div>
-                  <span class="pill pill-coral">干支交织</span>
-                  <h3 class="card-title sm">日柱感应与四柱交叉互动</h3>
+              <section class="two-col-grid">
+                <div class="card">
+                  <div class="card-head compact">
+                    <div>
+                      <span class="pill pill-coral">干支交织</span>
+                      <h3 class="card-title sm">日柱感应与四柱交叉互动</h3>
+                    </div>
+                  </div>
+                  <div id="pairCrossList" class="relations-list"></div>
                 </div>
-              </div>
-              <div id="pairCrossList" class="relations-list"></div>
-            </div>
-            <div class="card">
-              <div class="card-head compact">
-                <div>
-                  <span class="pill pill-gold">角色适配</span>
-                  <h3 class="card-title sm">十神优势分工与相处策略</h3>
+                <div class="card">
+                  <div class="card-head compact">
+                    <div>
+                      <span class="pill pill-gold">角色适配</span>
+                      <h3 class="card-title sm">相处分工与策略</h3>
+                    </div>
+                  </div>
+                  <div id="pairRolesBox"></div>
                 </div>
-              </div>
-              <div id="pairRolesBox"></div>
-            </div>
-          </section>
+              </section>
 
-          <section class="card">
-            <div class="card-head compact">
-              <div>
-                <span class="pill pill-sun">关系锦囊</span>
-                <h3 class="card-title sm">加分甜度亮点 & 相处避坑指南</h3>
-              </div>
-            </div>
-            <div id="pairAdviceGrid" class="insights-grid"></div>
-          </section>
+              <section class="card">
+                <div class="card-head compact">
+                  <div>
+                    <span class="pill pill-sun">关系亮点</span>
+                    <h3 class="card-title sm">加分甜度 & 磨合提醒</h3>
+                  </div>
+                </div>
+                <div id="pairAdviceGrid" class="insights-grid"></div>
+              </section>
 
-          <section class="card">
-            <div class="card-head compact">
-              <div>
-                <span class="pill pill-sky">岁运同频</span>
-                <h3 class="card-title sm" id="pairTimingTitle">2027年 双人 12 流月能量叠加曲线</h3>
-              </div>
-              <div class="chart-box-legend" id="pairTimingLegend"></div>
+              <section class="card">
+                <div class="card-head compact">
+                  <div>
+                    <span class="pill pill-sky">年度同频</span>
+                    <h3 class="card-title sm" id="pairTimingTitle">2027年 双人 12 流月曲线</h3>
+                  </div>
+                  <div class="chart-box-legend" id="pairTimingLegend"></div>
+                </div>
+                <div id="pairTimingSvg" class="svg-chart-wrap pair-svg-box"></div>
+                <div id="pairMonthsStrip" class="pair-months-strip"></div>
+              </section>
             </div>
-            <div id="pairTimingSvg" class="svg-chart-wrap pair-svg-box"></div>
-            <div id="pairMonthsStrip" class="pair-months-strip"></div>
-          </section>
+          </details>
         </div>
       </section>
 
-      <!-- ================= 第三层：专业星图依据（折叠式硬核后台，证明“准”的底层依据） ================= -->
+      <!-- ================= 第 4 栏：🧭 专业盘（把硬核排盘、流月与紫微安静收进专业区） ================= -->
       <section id="pagePro" class="page-panel hidden">
+        <div class="pro-intro-banner">
+          <div>
+            <strong>🧭 专业星图与底层依据</strong>
+            <p>这里保留完整的传统命理排盘（八字、12 流月、十年大运、紫微十二宫），不懂术语完全可以不看，回到「今日签 / 解心事」直接看大白话结论就好。</p>
+          </div>
+          <button type="button" class="btn btn-sun-outline btn-sm" id="btnBaziAskAi">💬 问 AI</button>
+        </div>
         <div class="bazi-subbar">
           <div class="bazi-subtabs" id="baziSubTabs" role="tablist" aria-label="专业星图依据视图">
-            <button type="button" class="bazi-subtab active" data-bazisub="core">四柱与问真细盘</button>
-            <button type="button" class="bazi-subtab" data-bazisub="fortune">年度信号 & 12 流月</button>
-            <button type="button" class="bazi-subtab" data-bazisub="dayun">十年大运长河</button>
-            <button type="button" class="bazi-subtab" data-bazisub="ziwei">紫微斗数十二宫</button>
+            <button type="button" class="bazi-subtab active" data-bazisub="core">八字四柱</button>
+            <button type="button" class="bazi-subtab" data-bazisub="fortune">12 个月曲线</button>
+            <button type="button" class="bazi-subtab" data-bazisub="dayun">十年大运</button>
+            <button type="button" class="bazi-subtab" data-bazisub="ziwei">紫微十二宫</button>
           </div>
-          <button type="button" class="btn btn-sun-outline btn-sm" id="btnBaziAskAi">💬 针对星图问具体问题</button>
         </div>
 
         <!-- 专业子页 A：四柱 / 问真风专业细盘 + 五行刑冲 + 性格画像 -->
@@ -882,35 +875,35 @@
     </div><!-- /#workspaceStage -->
   </main>
 
-  <!-- 右下角温润悬浮 AI 按钮（排盘后全站任意一幕随时呼出，绝不占主页面空间） -->
-  <button type="button" id="aiFab" class="ai-fab hidden" aria-label="打开和光 AI 专属顾问">
+  <!-- 右下角极简悬浮 AI 气泡 -->
+  <button type="button" id="aiFab" class="ai-fab hidden" aria-label="打开和光 AI 问答">
     <span class="ai-fab-icon">💬</span>
-    <span class="ai-fab-label">问和光顾问</span>
-    <span id="aiFabBadge" class="ai-fab-badge hidden">已挂卦</span>
+    <span class="ai-fab-label">问 AI</span>
+    <span id="aiFabBadge" class="ai-fab-badge hidden">已关联卦</span>
   </button>
 
   <!-- 侧滑 / 底部抽屉式 AI 协同工作台 -->
   <div id="aiDrawerBackdrop" class="ai-drawer-backdrop hidden" data-close-ai="true"></div>
-  <aside id="aiWorkbench" class="ai-drawer hidden" role="dialog" aria-modal="true" aria-label="和光 AI 专属顾问">
+  <aside id="aiWorkbench" class="ai-drawer hidden" role="dialog" aria-modal="true" aria-label="和光 AI 问答">
     <div class="ai-drawer-head">
       <div>
         <div class="ai-context-row">
-          <span class="pill pill-gold">和光 AI 专属顾问</span>
+          <span class="pill pill-gold">和光 AI 问答</span>
           <div class="calendar-switch mini" id="aiContextSwitch">
-            <button type="button" class="switch-btn active" data-aictx="single" id="btnAiCtxSingle">单人星图</button>
-            <button type="button" class="switch-btn" data-aictx="pair" id="btnAiCtxPair">双人合盘</button>
+            <button type="button" class="switch-btn active" data-aictx="single" id="btnAiCtxSingle">个人</button>
+            <button type="button" class="switch-btn" data-aictx="pair" id="btnAiCtxPair">双人</button>
           </div>
         </div>
-        <h3 class="card-title sm" id="aiWorkbenchTitle" style="margin-top:6px;">融合道家 · 易经 · 八字 · 紫微解答具体问题</h3>
+        <h3 class="card-title sm" id="aiWorkbenchTitle" style="margin-top:6px;">有什么拿不准的，直接问我就好</h3>
       </div>
-      <button type="button" class="modal-close" id="btnCloseAiDrawer" data-close-ai="true" aria-label="收起顾问抽屉">×</button>
+      <button type="button" class="modal-close" id="btnCloseAiDrawer" data-close-ai="true" aria-label="收起">×</button>
     </div>
 
     <div class="ai-drawer-toolbar">
-      <span class="ai-mode-badge" id="aiModeBadge">☀ 内置专项顾问（免费）</span>
+      <span class="ai-mode-badge" id="aiModeBadge">☀ 和光基础问答</span>
       <div class="ai-head-actions">
         <button id="btnToggleApiConfig" class="btn btn-soft btn-sm" type="button">⚙ 接 DeepSeek</button>
-        <button id="btnTogglePromptDrawer" class="btn btn-sun-outline btn-sm" type="button">复制 Prompt</button>
+        <button id="btnTogglePromptDrawer" class="btn btn-soft btn-sm" type="button">导出文字</button>
       </div>
     </div>
 

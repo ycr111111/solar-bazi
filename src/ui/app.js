@@ -149,6 +149,9 @@
     workspaceStage: $('workspaceStage'),
     btnCancelEdit: $('btnCancelEdit'),
     btnEditProfile: $('btnEditProfile'),
+    btnMobileEditProfile: $('btnMobileEditProfile'),
+    btnTimeUnknown: $('btnTimeUnknown'),
+    daoFrontKicker: $('daoFrontKicker'),
     summaryName: $('summaryName'),
     summaryPillars: $('summaryPillars'),
     summaryMeta: $('summaryMeta'),
@@ -578,7 +581,7 @@
       }
     }
     return {
-      name: (el.inputName.value || '').trim() || '我的命盘',
+      name: (el.inputName.value || '').trim() || '我',
       calendarType: state.calendarType,
       year: parseInt(el.inputYear.value, 10),
       month: parseInt(el.inputMonth.value, 10),
@@ -634,7 +637,7 @@
     state.almanacExpanded = next;
     if (el.almanacBodyWrap) el.almanacBodyWrap.classList.toggle('hidden', !next);
     if (el.almanacCollapseToggle) el.almanacCollapseToggle.setAttribute('aria-expanded', next ? 'true' : 'false');
-    if (el.btnToggleAlmanacLabel) el.btnToggleAlmanacLabel.textContent = next ? '收起日历 ▴' : '展开日历 ▾';
+    if (el.btnToggleAlmanacLabel) el.btnToggleAlmanacLabel.textContent = next ? '收起 ▴' : '展开 ▾';
   }
 
   function switchMainPage(pageId) {
@@ -702,33 +705,65 @@
     career: ['在职想跳槽', '考虑转行 / 副业', '冲晋升谈薪', '求职面试中', '有点职业倦怠']
   };
 
+  // 去术语化翻译词典：把五行喜用翻成普通人一看就懂的日常充电方式
+  const ELEMENT_RECHARGE_PLAIN = {
+    木: '亲近绿植与公园、穿清爽浅绿、多出门散步',
+    火: '多晒早间太阳、吃温热食物、大胆表达想法',
+    土: '整理房间规律作息、把大事拆小一步步来',
+    金: '断舍离清理杂物、列清待办果断做减法',
+    水: '多喝温水泡脚放松、听舒缓音乐留独处空间'
+  };
+
+  function getRechargePlainText(favorableArr) {
+    const list = (favorableArr || []).slice(0, 2).map((k) => ELEMENT_RECHARGE_PLAIN[k]).filter(Boolean);
+    return list.length ? list.join('；') : '规律作息、多喝温水、出门晒晒太阳';
+  }
+
+  function formatSolarMonthsPlain(monthsArr, maxCount) {
+    const nums = [];
+    (monthsArr || []).slice(0, maxCount || 2).forEach((m) => {
+      const range = m && m.solarRange ? String(m.solarRange) : '';
+      const firstMonth = parseInt(range.split('.')[0], 10);
+      if (!isNaN(firstMonth) && !nums.includes(firstMonth)) nums.push(firstMonth);
+    });
+    return nums.length ? `公历 ${nums.map((n) => `${n}月`).join('、')}` : '顺风月份';
+  }
+
+  function getPlainHexAction(tiYong) {
+    const rel = tiYong ? tiYong.relation : '';
+    if (rel === '用生体' || rel === '体用比和') return { badge: '🟢 顺风信号 · 放心往前推', short: '顺风可推' };
+    if (rel === '体克用') return { badge: '🔵 主动可成 · 谈清条件再出手', short: '主动争取可成' };
+    if (rel === '体生用') return { badge: '🟡 付出偏多 · 小步试水别梭哈', short: '量力小步试水' };
+    return { badge: '🟠 先缓一拍 · 别急着硬碰硬', short: '先缓一拍观察' };
+  }
+
   function renderPainPointCards() {
     const chart = state.currentChart;
     const rep = state.currentYearReport;
     if (!chart || !rep) return;
     const ts = rep.topicSignals || Fortune.computeTopicSignals(chart, rep);
-    const bestMar = ts.marriage.bestMonths.slice(0, 2).map((m) => m.lunarName).join('、');
-    const bestCar = rep.bestMonths.slice(0, 2).map((m) => m.lunarName).join('、');
+    const bestMarSolar = formatSolarMonthsPlain(ts.marriage.bestMonths, 2);
+    const bestCarSolar = formatSolarMonthsPlain(rep.bestMonths, 2);
 
-    if (el.painBadgeMarriage) el.painBadgeMarriage.textContent = `${rep.year} 动婚指数 ${ts.marriage.score}分`;
+    if (el.painBadgeMarriage) el.painBadgeMarriage.textContent = `婚运 ${ts.marriage.score} 分`;
     if (el.painDescMarriage) {
-      el.painDescMarriage.textContent = `红鸾【${ts.stars.hongLuanText}】· 最佳推进窗落在${bestMar}，拆开看能不能定下来。`;
+      el.painDescMarriage.textContent = `最佳推进在${bestMarSolar}，点开看能不能定下来。`;
     }
     if (el.painBadgeCareer) {
-      el.painBadgeCareer.textContent = rep.isSwitchYear ? `${rep.year} 换运切换年` : `${chart.analysis.patternName}`;
+      el.painBadgeCareer.textContent = rep.isSwitchYear ? '转折升级年' : `年度 ${rep.eval.score} 分`;
     }
     if (el.painDescCareer) {
-      el.painDescCareer.textContent = `全年顺风高光月在${bestCar}，拆开看适合冲刺、跳槽还是稳守副业。`;
+      el.painDescCareer.textContent = `最顺窗口在${bestCarSolar}，看跳槽还是稳守。`;
     }
     if (el.painBadgePair) {
       el.painBadgePair.textContent = state.currentPair
-        ? `${state.currentPair.totalScore}分 · ${state.currentPair.levelTitle.split('·')[0].trim()}`
-        : '五行互补 · 婚期同频';
+        ? `默契 ${state.currentPair.totalScore} 分`
+        : '测双人默契';
     }
     if (el.painBadgeIching) {
       el.painBadgeIching.textContent = (state.currentHexagram && state.currentHexagram.hex)
-        ? `${state.currentHexagram.hex.ben.name} → ${state.currentHexagram.hex.bian.name}`
-        : '静心 3 秒 · 梅花起卦';
+        ? getPlainHexAction(state.currentHexagram.hex.tiYong).short
+        : '3 秒给答案';
     }
   }
 
@@ -790,30 +825,27 @@
     if (!chart || !rep) return null;
 
     const ts = rep.topicSignals || Fortune.computeTopicSignals(chart, rep);
-    const name = chart.input.name || '朋友';
+    const name = chart.input.name || '你';
     const year = rep.year;
     const reality = state.letterReality;
     const customQ = el.inputLetterFocus ? el.inputLetterFocus.value.trim() : '';
     const favText = chart.analysis.favorable.join('、');
     const bestM = rep.bestMonths.map((m) => `${m.lunarName}（公历 ${m.solarRange}）`).join('、');
     const warnM = rep.cautionMonths.map((m) => `${m.lunarName}（公历 ${m.solarRange}）`).join('、');
-    const evidencePills = [
-      `四柱：${chart.fourPillarsText}`,
-      `格局：${chart.analysis.patternName}`,
-      zw ? `紫微命宫：${zw.mingStarsLabel}` : '',
-      `焦点：${year} ${rep.ganZhi}年`
-    ].filter(Boolean);
+    const bestMSolar = formatSolarMonthsPlain(rep.bestMonths, 2);
+    const warnMSolar = formatSolarMonthsPlain(rep.cautionMonths, 2);
 
     if (scene === 'pair') {
       const pair = state.currentPair;
       if (!pair) {
         return {
-          salutation: `致 ${name} · 《双人关系专属决策信》`,
-          evidence: evidencePills,
+          salutation: `${name} · 双人合盘建议`,
+          evidence: [`${year} 年关系参考`],
+          summary: null,
           sections: [
             {
-              title: '先填一下对方生日，这封信就会立刻为你写好',
-              body: `在上方填入对方（乙方）的出生年月日与地点，点一下「生成双人合盘与决策信」，系统会自动测算你们的五行互补流向、夫妻宫感应与 ${year} 年共同高光月份，并在这里为你生成一封直白好懂的《双人关系决策信》。`
+              title: '先在上方填一下 TA 的生日',
+              body: `填好 TA 的出生日期和城市后点「测测我们合不合」，这里会立刻用大白话告诉你：你们的默契分、谁更滋养谁，以及 ${year} 年最甜蜜和最容易拌嘴的月份。`
             }
           ],
           plainText: ''
@@ -823,27 +855,38 @@
       const tsB = pair.timing.repB.topicSignals;
       const bestS = pair.timing.bestShared.map((m) => `${m.lunarName}（${m.solarRange}）`).join('、');
       const warnS = pair.timing.warnShared.map((m) => `${m.lunarName}（${m.solarRange}）`).join('、');
-      const pairTitle = `致 ${pair.chartA.input.name} × ${pair.chartB.input.name} · 《${pair.scene.name}决策信》`;
-      const pairEv = [
-        `综合契合 ${pair.totalScore} 分`,
-        pair.levelTitle,
-        `互补：${pair.complement.tag}`,
-        `${pair.year} 年同频核验`
-      ];
+      const bestSSolar = formatSolarMonthsPlain(pair.timing.bestShared, 2);
+      const warnSSolar = formatSolarMonthsPlain(pair.timing.warnShared, 2);
+      const pairTitle = `${pair.chartA.input.name} × ${pair.chartB.input.name} · ${pair.scene.name}建议`;
+      const pairEv = [`默契 ${pair.totalScore} 分`, `${pair.year} 年`];
       const bothHigh = tsA && tsB && tsA.marriage.score >= 68 && tsB.marriage.score >= 68;
-      const s1 = `你们俩在【${pair.scene.name}】场景下的综合契合度为 **${pair.totalScore} 分（${pair.levelTitle}）**。${pair.levelSubtitle}`;
-      const s2 = `${pair.complement.summary} ${pair.roles.aRoleText} ${pair.roles.bRoleText} **打个生活中的比方**：就像两个人一起自驾游，${pair.complement.aToB >= pair.complement.bToA ? `${pair.chartA.input.name}更擅长给对方托底定方向，${pair.chartB.input.name}负责把具体生活热乎起来` : `${pair.chartB.input.name}自带稳住节奏的气场，能让${pair.chartA.input.name}少掉很多不必要的内耗`}——关键不是把对方改造成和自己一样，而是把各自擅长的那一半坦荡分工。`;
-      const s3 = `${pair.year} 年你们最适合一起推进大事（见家长、领证、旅行或签重要合作）的**双人共同高光月**在【${bestS}】；最容易因为一点小事拌嘴、彼此都累的**共同防躁月**在【${warnS}】。${pair.scene.id === 'love' && tsA && tsB ? `（同年动婚指数：${pair.chartA.input.name} ${tsA.marriage.score} 分 vs ${pair.chartB.input.name} ${tsB.marriage.score} 分，${bothHigh ? '两人正好站在同一条起跑线上，顺势推进很省力' : '一人偏快、一人偏稳，先对齐现实预期再定日期最稳妥'}。）` : ''}`;
-      const s4 = `《道德经》讲“和光同尘”——好的关系是互相照亮，而不是互相消耗。**今天就能做的一件小事**：把你们最近卡住的一件具体小事（比如开销、假期或沟通方式）用“我希望……”代替“你怎么总是……”，温和说透一次，默契度立刻涨一截。`;
+      const examplePair = pair.complement.aToB >= pair.complement.bToA
+        ? `像两个人一起自驾游：${pair.chartA.input.name}擅长稳住大方向，${pair.chartB.input.name}擅长把日常过得热乎——别试图改造对方，把各自擅长的那一半坦荡分工最舒服。`
+        : `像两个人一起旅行：${pair.chartB.input.name}自带稳住节奏的安全感，能帮${pair.chartA.input.name}少掉很多内耗——彼此多给正向反馈，感情会越处越顺。`;
+      const actionPair = '挑一件最近卡住的小事（比如花钱、假期或沟通方式），用“我希望……”代替“你怎么总是……”，温和聊透一次。';
+      const s1 = `你们在【${pair.scene.name}】里的综合默契度为 **${pair.totalScore} 分（${pair.levelTitle}）**。${pair.levelSubtitle}`;
+      const s2 = `${pair.complement.summary} ${pair.roles.aRoleText} ${pair.roles.bRoleText} **打个比方**：${examplePair}`;
+      const s3 = `${pair.year} 年你们最适合推进大事（见家长、领证、旅行或签合作）的**最顺月份**在【${bestS}】；最容易因为小事拌嘴的**防吵月份**在【${warnS}】。${pair.scene.id === 'love' && tsA && tsB ? `（同年婚运：${pair.chartA.input.name} ${tsA.marriage.score} 分 vs ${pair.chartB.input.name} ${tsB.marriage.score} 分，${bothHigh ? '两人刚好在同一条起跑线上，顺势推进很省力' : '一人偏快、一人偏稳，先对齐现实期待再定日期最稳'}。）` : ''}`;
+      const s4 = `好的关系是互相照亮，而不是互相消耗。**今天就能做的一件小事**：${actionPair}`;
       const sections = [
-        { title: '一、先给你们的定心结论', body: s1 },
-        { title: '二、为什么会有这种化学反应（生活例子）', body: s2 },
-        { title: `三、${pair.year} 年精确同频窗口与防吵月`, body: s3 },
-        { title: '四、道家关系心法 & 今天就能做的小事', body: s4 }
+        { title: '一、给你们的定心结论', body: s1 },
+        { title: '二、相处化学反应（生活例子）', body: s2 },
+        { title: `三、${pair.year} 年顺风月份与防吵提醒`, body: s3 },
+        { title: '四、今天就能做的 1 件小事', body: s4 }
       ];
       return {
         salutation: pairTitle,
         evidence: pairEv,
+        summary: {
+          headline: `你们的默契度是 **${pair.totalScore} 分**（${pair.levelTitle.split('·')[0].trim()}）——${pair.levelSubtitle}`,
+          kpis: [
+            { label: '综合默契分', value: `${pair.totalScore} 分` },
+            { label: `${pair.year} 最同频月份`, value: bestSSolar },
+            { label: '容易拌嘴月份', value: `${warnSSolar}（多体谅）`, warn: true }
+          ],
+          example: examplePair,
+          actionToday: actionPair
+        },
         sections,
         plainText: `${pairTitle}\n\n${sections.map((s) => `【${s.title}】\n${s.body.replace(/\*\*/g, '')}`).join('\n\n')}`
       };
@@ -853,38 +896,46 @@
       const bundle = state.currentHexagram;
       if (!bundle || !bundle.hex) {
         return {
-          salutation: `致 ${name} · 《眼前二选一 · 命卦合参决策信》`,
-          evidence: evidencePills,
+          salutation: `${name} · 解卦建议`,
+          evidence: ['易经 64 卦'],
+          summary: null,
           sections: [
             {
-              title: '先在上方静心 3 秒，起出你眼下这一卦',
-              body: '八字看中长期大势，易经 64 卦专门看眼前一件具体事该进还是该守。在上方写下你此刻纠结的事点「静心感应起一卦」，这里会立刻把你的卦象与八字喜用神合参，写成一封明明白白的行动决策信。'
+              title: '先在上方静心起一卦',
+              body: '写下你此刻拿不准的一件事，点「静心起一卦」，立刻用大白话告诉你眼下该进还是该缓。'
             }
           ],
           plainText: ''
         };
       }
       const h = bundle.hex;
-      const sal = `致 ${name} · 《【${h.ben.name} → ${h.bian.name}】命卦合参决策信》`;
-      const ev = [
-        `本卦：${h.ben.name}`,
-        `变卦：${h.bian.name}`,
-        `体用：${h.tiYong.relation}`,
-        bundle.syncTag
-      ];
-      const s1 = `关于你所问的${h.question ? `「${h.question}」` : '这件事'}，当前定调是：**${bundle.syncTag}（${h.tiYong.relation} · ${h.tiYong.verdict}）**。${h.ben.plainMeaning}`;
-      const s2 = `**把卦象翻译成生活画面**：${h.ben.vividExample} 结合你原局喜用【${favText}】来看：${bundle.syncSummary} 事情往后演化的趋势会落到【${h.bian.name}（${h.bian.headline}）】——${h.bian.plainMeaning}（结局画面：${h.bian.vividExample}）`;
-      const s3 = `眼下这一步处在「${h.movingLineName}」，推进动作优先卡准你 ${year} 年的顺风高光月【${bestM}】去拍板或签约；如果眼下恰好赶上低压波动月【${warnM}】，就按“小步试水、先收集信息不梭哈”的节奏走，绝不吃亏。`;
-      const s4 = `${h.ben.daoQuote} **现在就能做的一件事**：把这件事拆成“最小验证动作”（比如先约一次 20 分钟坦诚对话、或先用极低成本试水一周），用真实反馈代替脑内反复内耗。`;
+      const act = getPlainHexAction(h.tiYong);
+      const sal = `给你的一封解卦建议${h.question ? ` · 「${h.question.slice(0, 14)}${h.question.length > 14 ? '…' : ''}」` : ''}`;
+      const ev = [act.short, `${h.ben.name} → ${h.bian.name}`];
+      const actionHex = '把这件事拆成“最小试水动作”（比如先约一次 20 分钟沟通、或先低成本试一周），用真实反馈代替反复内耗。';
+      const s1 = `关于你所问的${h.question ? `「${h.question}」` : '这件事'}，结论很明确：**${act.short}**。${h.ben.plainMeaning}`;
+      const s2 = `**打个生活里的比方**：${h.ben.vividExample} 往后事情的发展趋势会走向「${h.bian.headline}」——${h.bian.plainMeaning}（${h.bian.vividExample}）`;
+      const s3 = `如果要在 ${year} 年做重要拍板或签约，优先挑你的顺风月份【${bestMSolar}】出手最省力；遇到低谷波动月【${warnMSolar}】则先小步试水、不急着一次押满。`;
+      const s4 = `${h.ben.daoQuote} **现在就能做的一件小事**：${actionHex}`;
       const sections = [
         { title: '一、先给你的定心结论', body: s1 },
-        { title: '二、命卦合参与鲜明生活例子', body: s2 },
-        { title: '三、进退节奏与最佳出手时间窗', body: s3 },
-        { title: '四、道家稳心心法 & 最小行动步', body: s4 }
+        { title: '二、翻译成生活里的画面', body: s2 },
+        { title: '三、进退节奏与出手时间', body: s3 },
+        { title: '四、稳心提醒 & 最小行动步', body: s4 }
       ];
       return {
         salutation: sal,
         evidence: ev,
+        summary: {
+          headline: `结论：**${act.short}** — ${h.ben.plainMeaning}`,
+          kpis: [
+            { label: '眼下动作建议', value: act.short },
+            { label: '后续趋势走向', value: h.bian.headline.split('·')[0].trim() },
+            { label: `${year} 顺风出手月`, value: bestMSolar }
+          ],
+          example: h.ben.vividExample,
+          actionToday: actionHex
+        },
         sections,
         plainText: `${sal}\n\n${sections.map((s) => `【${s.title}】\n${s.body.replace(/\*\*/g, '')}`).join('\n\n')}`
       };
@@ -894,22 +945,39 @@
       const zwCar = zw && zw.cards && zw.cards[2] ? zw.cards[2].body.replace(/\*\*/g, '') : '';
       const yiMaM = ts.career.yiMaMonths.join('、') || bestM;
       const guiRenM = ts.noble.guiRenMonths.join('、') || bestM;
-      const sal = `致 ${name} · 《${year} 年事业与转型专属决策信》${reality ? `（${reality}）` : ''}`;
+      const sal = `${year} 年事业与跳槽建议${reality ? ` · ${reality}` : ''}`;
+      const headlineCar = rep.isSwitchYear
+        ? `**${year} 年是你换跑道、做升级的转折年**——想变动很正常，但别情绪裸辞，**骑驴找马、卡准顺风月切入最稳。**`
+        : `**${year} 年适合把拿手本事做成高议价招牌**——不用盲目折腾，挑准 2 个顺风月集中谈薪、推代表作，回报最高。`;
+      const exampleCar = rep.isSwitchYear
+        ? '像高速路上准备换道：先打转向灯看清后视镜（更新简历、聊内推、副业先跑通第一单），路况清楚了一脚油门切过去，既潇洒又零风险。'
+        : '像冲浪高手不会全程瞎划水，而是在浪头起来的那两三个月集中面试、谈薪、拿大结果，其他月份安静磨刀攒口碑。';
+      const actionCar = '打开手机备忘录，写下你过去一年最拿得出手的 3 件真实成果（带具体数字），这就是你下次谈薪或跳槽最硬的底牌。';
       const s1 = rep.isSwitchYear
-        ? `先给你一句定心话：**${year} 年是你十年大运的切换转折年，心里萌生“想换环境、想升级赛道”完全正常，不是你浮躁，而是旧跑道已经装不下现在的你了！** 结论是：**适合顺势布局升级，但切忌情绪上头裸辞，要“骑驴找马、借顺风月切入”。**`
-        : `先给你一句定心话：**${year} 年你的事业主题是「${rep.theme.headline}」（综合能量 ${rep.eval.score} 分），属于“把核心手艺做成高议价招牌”的务实年份。** ${reality ? `结合你目前处于「${reality}」，` : ''}别盲目跟风折腾，抓准 2–3 个高光月集中发力，回报率最高。`;
-      const s2 = `从八字【${chart.analysis.patternName} · ${chart.analysis.strengthLevel}】与紫微官禄宫来看：${chart.insights.career} ${zwCar} **举个鲜明的生活例子**：${rep.isSwitchYear ? '就像开车开到高速立交桥准备切新车道——先打转向灯观察后视镜（更新简历、约业内前辈喝咖啡、用副业跑通第一单），看清路况一脚油门切过去，既潇洒又零风险。' : '好比冲浪高手不会从头到尾瞎划水，而是在浪头起来的那两三个月集中谈薪、推核心项目、展示代表作，其余月份安静磨刀攒口碑。'}${customQ ? `（针对你特别关心的「${customQ}」，点右上角「✨ 用 DeepSeek 深度精写」可立刻获得一对一精细推演。）` : ''}`;
-      const s3 = `**最佳发力 / 面试谈薪 / 签约月**：【${bestM}】；驿马活跃利变动月：【${yiMaM}】；贵人相助月：【${guiRenM}】。**切忌冲动裸辞或签陌生大合同的稳守月**：【${warnM}】——这两个月遇上委屈先深呼吸，守住现金流就是赢。`;
-      const s4 = `《道德经》讲“图难于其易，为大于其细”。你的喜用能量在【${favText}】，**今天就能做的一件小事**：打开备忘录写下你过去一年最拿得出手的 3 个真实成果（带数据或结果），这就是你下一次谈薪或破局最硬的底牌。`;
+        ? `先给你一句定心话：**${year} 年正值你十年大节奏的切换转折年，心里想换环境、想升级赛道完全正常！** 适合顺势布局，但切忌一时上头裸辞，骑驴找马最稳妥。`
+        : `先给你一句定心话：**${year} 年你的年度节奏偏务实积累（${rep.eval.score} 分），核心是「${rep.theme.headline}」。** ${reality ? `结合你目前处于「${reality}」，` : ''}抓准顺风月集中发力，少做无谓内耗。`;
+      const s2 = `${chart.insights.career} ${zwCar} **生活里的例子**：${exampleCar}${customQ ? `（针对你关心的「${customQ}」，点「✨ DeepSeek 深度写信」可以一对一展开细聊。）` : ''}`;
+      const s3 = `**最适合面试 / 谈薪 / 签约的顺风月**：【${bestM}】；变动活跃月：【${yiMaM}】；贵人相助月：【${guiRenM}】。**切忌冲动裸辞或大额盲投的稳守月**：【${warnM}】——守住现金流就是赢。`;
+      const s4 = `你的专属日常充电法：${getRechargePlainText(chart.analysis.favorable)}。**今天就能做的一件小事**：${actionCar}`;
       const sections = [
         { title: '一、先给你的定心结论', body: s1 },
-        { title: '二、底层天赋与鲜明职场例子', body: s2 },
-        { title: `三、${year} 年精确发力月与避坑月`, body: s3 },
-        { title: '四、道家稳心心法 & 今天就能做的小事', body: s4 }
+        { title: '二、为什么这样选（生活例子）', body: s2 },
+        { title: `三、${year} 年最佳发力月与稳守月`, body: s3 },
+        { title: '四、稳心提醒 & 今天就能做的小事', body: s4 }
       ];
       return {
         salutation: sal,
-        evidence: [...evidencePills, `驿马：${ts.stars.yiMaText}`],
+        evidence: [`${year} 年`, rep.isSwitchYear ? '转折升级年' : `节奏 ${rep.eval.score} 分`],
+        summary: {
+          headline: headlineCar,
+          kpis: [
+            { label: `${year} 事业节奏`, value: rep.isSwitchYear ? '转折升级 · 骑驴找马' : `务实上升（${rep.eval.score}分）` },
+            { label: '最佳面试 / 涨薪月', value: bestMSolar },
+            { label: '忌冲动裸辞月', value: `${warnMSolar}（先稳住）`, warn: true }
+          ],
+          example: exampleCar,
+          actionToday: actionCar
+        },
         sections,
         plainText: `${sal}\n\n${sections.map((s) => `【${s.title}】\n${s.body.replace(/\*\*/g, '')}`).join('\n\n')}`
       };
@@ -917,25 +985,86 @@
 
     // 默认 scene === 'marriage'
     const zwLove = zw && zw.cards && zw.cards[1] ? zw.cards[1].body.replace(/\*\*/g, '') : '';
-    const bestMar = ts.marriage.bestMonths.map((m) => `${m.lunarName}（公历 ${m.solarRange}，${m.reasons.join('/')}）`).join('、');
-    const warnMar = ts.marriage.cautionMonths.map((m) => `${m.lunarName}（公历 ${m.solarRange}，${m.reasons.join('/')}）`).join('、');
-    const sal = `致 ${name} · 《${year} 年感情与婚期专属决策信》${reality ? `（${reality}）` : ''}`;
-    const s1 = `先给你一颗定心丸：**${year} 年你的年度动婚与情感推进指数为 ${ts.marriage.score} 分**——${ts.marriage.verdict}${reality ? ` 结合你当下正处于「${reality}」阶段，` : ''}节奏的核心不是“赶年份”，而是卡准高光窗口、把现实底线温柔聊透。`;
-    const s2 = `底层信号核验：${ts.marriage.dayPalaceDesc}；本年关键信号包括：${ts.marriage.signals.slice(0, 2).join('；')}。紫微夫妻宫参照：${zwLove || '重长期踏实与情绪稳定。'} **举个鲜明的生活例子**：${ts.marriage.blockers.length > 0 ? `这就像两个本来很合适的人一起装修新家——大方向都没错，但容易在预算、彩礼、谁让步一步这些细节上突然上火（本年需留意：${ts.marriage.blockers[0]}）。提前把底线心平气和摊开讲，比冷战猜心思管用十倍！` : '就像一路顺风绿灯：有伴侣的非常适合把见家长、拍婚纱照或领证排进高光月份；单身的别闷在家里刷手机，多去兴趣圈、朋友小聚，极容易遇见聊得来且务实的靠谱人。'}${customQ ? `（针对你特别想问的「${customQ}」，点右上角「✨ 用 DeepSeek 深度精写」可立刻展开逐条深聊。）` : ''}`;
-    const s3 = `**${year} 年最佳告白 / 见家长 / 领证高光窗口**：【${bestMar}】；**最容易嘴硬翻旧账、务必先冷静 10 分钟的防吵避坑月**：【${warnMar}】。`;
-    const s4 = `《道德经》讲“柔弱胜刚强”——在亲密关系里，最迷人的力量从来不是赢了争吵，而是既知道自己底线在哪、又愿意用温和的方式表达需要。**今天就能做的一件小事**：把你在一段长期关系里最看重的 3 条硬标准（比如情绪稳定、消费观一致、遇事不冷战）清晰写下来，心里有尺，选人就不慌。`;
+    const bestMar = ts.marriage.bestMonths.map((m) => `${m.lunarName}（公历 ${m.solarRange}）`).join('、');
+    const warnMar = ts.marriage.cautionMonths.map((m) => `${m.lunarName}（公历 ${m.solarRange}）`).join('、');
+    const bestMarSolar = formatSolarMonthsPlain(ts.marriage.bestMonths, 2);
+    const warnMarSolar = formatSolarMonthsPlain(ts.marriage.cautionMonths, 2);
+    const sal = `${year} 年感情与婚期建议${reality ? ` · ${reality}` : ''}`;
+    const shortVerdict = ts.marriage.score >= 76
+      ? `**${year} 年感情推进机会很强（${ts.marriage.score} 分）**——有伴侣的非常适合顺势定下来，单身的也容易遇见务实靠谱的人。`
+      : ts.marriage.score >= 68
+        ? `**${year} 年有明确推进窗口（${ts.marriage.score} 分），但重在提前聊透现实细节**——先把沟通理顺，再挑顺风月推进最稳。`
+        : `**${year} 年偏沉淀与筛选（${ts.marriage.score} 分）**——适合慢慢了解、舒服相处，不必为了赶年份仓促做决定。`;
+    const exampleMar = ts.marriage.blockers.length > 0
+      ? '就像两个本来很合适的人一起装修新家：大方向没错，但容易在预算、细节、谁先让步上突然上火。提前心平气和把底线摊开聊，比冷战猜心思管用十倍！'
+      : '就像一路绿灯的顺风期：有伴侣的适合把见家长、拍婚纱照或领证放进高光月份；单身的别总宅家里刷手机，多去兴趣局或朋友小聚，更容易遇到聊得来的靠谱人。';
+    const actionMar = '把你在一段长期关系里最看重的 3 条硬标准（比如情绪稳定、消费观合拍、遇事不冷战）清晰写下来，心里有尺就不慌。';
+    const s1 = `${shortVerdict}${reality ? ` 结合你当下正处于「${reality}」，` : ''}核心不是赶时间，而是卡准高光窗口、把彼此期待温柔聊透。`;
+    const s2 = `感情底色提示：${zwLove || '重长期踏实与情绪稳定。'} **举个生活里的例子**：${exampleMar}${customQ ? `（针对你特别想问的「${customQ}」，点「✨ DeepSeek 深度写信」就能一对一展开细聊。）` : ''}`;
+    const s3 = `**${year} 年最适合告白 / 见家长 / 领证的顺风窗口**：【${bestMar}】；**最容易嘴硬翻旧账、务必先冷静 10 分钟的防吵避坑月**：【${warnMar}】。`;
+    const s4 = `在亲密关系里，最迷人的力量不是赢了争吵，而是既清楚底线、又愿意温和表达需要。**今天就能做的一件小事**：${actionMar}`;
     const sections = [
       { title: '一、先给你的定心结论', body: s1 },
-      { title: '二、八字 × 紫微底层原因与生活例子', body: s2 },
-      { title: `三、${year} 年精确婚喜窗口与防吵月`, body: s3 },
-      { title: '四、道家稳心心法 & 今天就能做的小事', body: s4 }
+      { title: '二、为什么会这样（生活例子）', body: s2 },
+      { title: `三、${year} 年推进窗口与防吵月`, body: s3 },
+      { title: '四、稳心提醒 & 今天就能做的小事', body: s4 }
     ];
     return {
       salutation: sal,
-      evidence: [...evidencePills, `红鸾:${ts.stars.hongLuanText} 天喜:${ts.stars.tianXiText}`, `动婚指数 ${ts.marriage.score}分`],
+      evidence: [`${year} 年`, `婚运 ${ts.marriage.score} 分`],
+      summary: {
+        headline: shortVerdict,
+        kpis: [
+          { label: `${year} 婚运参考`, value: `${ts.marriage.score} 分` },
+          { label: '最佳推进 / 领证月', value: bestMarSolar },
+          { label: '容易拌嘴避坑月', value: `${warnMarSolar}（先冷静）`, warn: true }
+        ],
+        example: exampleMar,
+        actionToday: actionMar
+      },
       sections,
       plainText: `${sal}\n\n${sections.map((s) => `【${s.title}】\n${s.body.replace(/\*\*/g, '')}`).join('\n\n')}`
     };
+  }
+
+  function renderLetterCardHtml(data) {
+    const sectionsHtml = data.sections
+      .map(
+        (sec) => `
+        <div class="letter-section">
+          <h4 class="letter-sec-title">${escapeHtml(sec.title)}</h4>
+          <div class="letter-sec-text">${formatMarkdownLite(sec.body)}</div>
+        </div>`
+      )
+      .join('');
+
+    if (!data.summary) {
+      return sectionsHtml;
+    }
+
+    const s = data.summary;
+    return `
+      <div class="letter-hero-verdict">${formatMarkdownLite(s.headline)}</div>
+      <div class="letter-kpi-grid">
+        ${s.kpis
+          .map(
+            (k) => `
+            <div class="letter-kpi-card ${k.warn ? 'is-warn' : ''}">
+              <span>${escapeHtml(k.label)}</span>
+              <strong>${escapeHtml(k.value)}</strong>
+            </div>`
+          )
+          .join('')}
+      </div>
+      <div class="letter-quick-notes">
+        <div class="letter-quick-note"><strong>💡 打个生活比方：</strong>${escapeHtml(s.example)}</div>
+        <div class="letter-quick-note"><strong>✅ 今天就能做的一件小事：</strong>${escapeHtml(s.actionToday)}</div>
+      </div>
+      <details class="pro-fold-box">
+        <summary>📄 展开看完整四段详析 ▾</summary>
+        <div class="pro-fold-inner">${sectionsHtml}</div>
+      </details>
+    `;
   }
 
   function renderDecisionLetter() {
@@ -950,18 +1079,10 @@
         .join('');
     }
     if (el.letterSourceBadge) {
-      el.letterSourceBadge.textContent = '☀ 本地四维引擎即刻生成';
+      el.letterSourceBadge.textContent = '☀ 基础解读';
       el.letterSourceBadge.classList.remove('is-llm');
     }
-    el.letterBody.innerHTML = data.sections
-      .map(
-        (sec) => `
-        <div class="letter-section">
-          <h4 class="letter-sec-title">${escapeHtml(sec.title)}</h4>
-          <div class="letter-sec-text">${formatMarkdownLite(sec.body)}</div>
-        </div>`
-      )
-      .join('');
+    el.letterBody.innerHTML = renderLetterCardHtml(data);
   }
 
   function renderIchingDecisionLetter() {
@@ -986,18 +1107,10 @@
         .join('');
     }
     if (el.ichingLetterSourceBadge) {
-      el.ichingLetterSourceBadge.textContent = '☀ 本地命卦合参即刻生成';
+      el.ichingLetterSourceBadge.textContent = '☀ 基础解读';
       el.ichingLetterSourceBadge.classList.remove('is-llm');
     }
-    el.ichingLetterBody.innerHTML = data.sections
-      .map(
-        (sec) => `
-        <div class="letter-section">
-          <h4 class="letter-sec-title">${escapeHtml(sec.title)}</h4>
-          <div class="letter-sec-text">${formatMarkdownLite(sec.body)}</div>
-        </div>`
-      )
-      .join('');
+    el.ichingLetterBody.innerHTML = renderLetterCardHtml(data);
   }
 
   async function upgradeDecisionLetterWithAI(forcedScene) {
@@ -1138,6 +1251,7 @@
     if (el.intakeStage) el.intakeStage.classList.toggle('hidden', showWorkspace);
     if (el.workspaceStage) el.workspaceStage.classList.toggle('hidden', !showWorkspace);
     if (el.btnCancelEdit) el.btnCancelEdit.classList.toggle('hidden', !hasSingle);
+    if (el.btnMobileEditProfile) el.btnMobileEditProfile.classList.toggle('hidden', !showWorkspace);
 
     if (!hasSingle) {
       el.boundaryBanner.classList.add('hidden');
@@ -1253,9 +1367,10 @@
 
   function renderProfileSummaryBar(chart, yearReport) {
     if (!el.summaryName || !chart) return;
-    el.summaryName.textContent = `${chart.input.name} · ${chart.genderLabel}`;
+    const sexPlain = chart.input.gender === 'male' ? '男生' : '女生';
+    el.summaryName.textContent = `${chart.input.name} · ${sexPlain}`;
     el.summaryPillars.textContent = chart.fourPillarsText;
-    el.summaryMeta.textContent = `${chart.lunarText} · 真太阳时 ${chart.tstInfo.tstTimeOnly} · 焦点 ${yearReport.year}年`;
+    el.summaryMeta.textContent = `${chart.lunarText} · 重点看 ${yearReport.year} 年`;
   }
 
   function renderAll(chart, yearReport) {
@@ -1394,25 +1509,42 @@
 
     if (chart) {
       const today = Fortune.analyzeDay(chart, y, m, d);
-      el.daoFrontTitle.textContent = `${chart.input.name} · 今日专属道家养气签`;
-      el.daoFrontMeta.innerHTML = `
-        <span class="meta-badge">${y}.${m}.${d} 农历${today.lunar.monthStr}${today.lunar.dayStr}</span>
-        <span class="meta-badge"><strong>${today.dayGZ.text}日 · ${today.jianChu}日</strong></span>
-        <span class="meta-badge"><strong>${today.stage} · ${today.score}分</strong></span>
-      `;
+      const weekday = ['日', '一', '二', '三', '四', '五', '六'][now.getDay()];
+      const bigVerdict = today.score >= 76
+        ? '今天顺风，放手推进重要事'
+        : today.score >= 62
+          ? '今天节奏平稳，踏实把手头事做好'
+          : '今天适合慢半拍，先把情绪照顾好';
+      if (el.daoFrontKicker) el.daoFrontKicker.textContent = `${m}月${d}日 星期${weekday} · 专属日签`;
+      el.daoFrontTitle.textContent = `${chart.input.name}，今天这么过最顺`;
+      el.daoFrontMeta.innerHTML = `<span class="meta-badge">今日状态 <strong>${today.score} 分</strong></span>`;
       el.daoFrontBody.innerHTML = `
-        <div class="dao-quote-panel">
-          <div class="dao-quote-main">${today.daoQuote}</div>
-          <div class="dao-quote-sub">${today.summary}</div>
-        </div>
-        <div class="dao-practice-panel">
-          <div>
-            <strong>为你定制（喜用：${chart.analysis.favorable.join(' / ')}）</strong>
-            <p style="margin-top:6px;">${today.daoPractice}</p>
-            <p style="margin-top:6px;font-size:12px;">今日宜：${today.suitable.slice(0, 2).join(' · ')} ｜ 避坑：${today.avoid[0]}</p>
+        <div class="daily-hero-v2">
+          <div class="daily-headline-box">
+            <div class="daily-headline-top">
+              <span class="daily-stage-pill">${escapeHtml(today.stage || '顺势期')}</span>
+              <span class="daily-score-chip">${today.score} 分</span>
+            </div>
+            <div class="daily-big-verdict">${bigVerdict}</div>
+            <div class="daily-soft-quote">${escapeHtml(today.daoQuote)}</div>
           </div>
-          <div class="dao-front-foot">
-            <button type="button" class="btn btn-sun-outline btn-sm" id="btnFrontToAlmanac">翻开整月养气日历 / 择吉 →</button>
+          <div class="daily-action-trio">
+            <div class="daily-mini-tile is-blue">
+              <span>✅ 今天适合</span>
+              <strong>${escapeHtml((today.suitable && today.suitable[0]) || '推进一件重要小事')}</strong>
+            </div>
+            <div class="daily-mini-tile is-warn">
+              <span>🛡 今天避坑</span>
+              <strong>${escapeHtml((today.avoid && today.avoid[0]) || '别在情绪上头时急着做决定')}</strong>
+            </div>
+            <div class="daily-mini-tile">
+              <span>🔋 专属充电</span>
+              <strong>${escapeHtml(getRechargePlainText(chart.analysis.favorable))}</strong>
+            </div>
+          </div>
+          <div class="daily-card-links">
+            <button type="button" class="btn btn-sun-outline btn-sm" id="btnFrontExportPoster">🖼 生成今日海报</button>
+            <button type="button" class="btn btn-soft btn-sm" id="btnFrontToAlmanac">📅 挑本月好日子</button>
           </div>
         </div>
       `;
@@ -1767,60 +1899,69 @@
     renderPainPointCards();
     renderIchingDecisionLetter();
 
+    const act = getPlainHexAction(h.tiYong);
     el.ichingResultBox.innerHTML = `
-      <div class="hex-trio-grid">
-        <div class="hex-visual-card is-primary">
-          <span class="hex-role-tag">本卦 · 眼下现状</span>
-          ${renderHexLinesHtml(h.ben.lines, h.movingLine)}
-          <div class="hex-name">${h.ben.name}</div>
-          <div class="hex-sub">${h.ben.upper.nature}${h.ben.lower.nature} · ${h.ben.headline}</div>
-          <small style="color:var(--ink-muted);font-size:11.5px;">第 ${h.movingLine} 爻发动（${h.movingLineName}）</small>
+      <div class="hex-plain-hero">
+        <div class="hex-verdict-row">
+          <span class="hex-action-pill">${act.badge}</span>
+          <span class="meta-badge">${h.ben.name} → ${h.bian.name}</span>
         </div>
-        <div class="hex-visual-card">
-          <span class="hex-role-tag">互卦 · 暗线过程</span>
-          ${renderHexLinesHtml(h.hu.lines, 0)}
-          <div class="hex-name">${h.hu.name}</div>
-          <div class="hex-sub">${h.hu.headline}</div>
-          <small style="color:var(--ink-muted);font-size:11.5px;">中途容易出现的隐藏细节</small>
+        <div class="hex-plain-headline">${h.ben.headline} → 趋势走向「${h.bian.headline.split('·')[0].trim()}」</div>
+        <div class="hex-bullet-list">
+          <div class="hex-bullet-item"><strong>👀 眼下局面：</strong>${h.ben.plainMeaning}</div>
+          <div class="hex-bullet-item"><strong>💡 生活例子：</strong>${h.ben.vividExample}</div>
+          <div class="hex-bullet-item"><strong>🌿 定心提醒：</strong>${h.ben.daoQuote}</div>
         </div>
-        <div class="hex-visual-card">
-          <span class="hex-role-tag">变卦 · 趋势结局</span>
-          ${renderHexLinesHtml(h.bian.lines, 0)}
-          <div class="hex-name">${h.bian.name}</div>
-          <div class="hex-sub">${h.bian.headline}</div>
-          <small style="color:var(--ink-muted);font-size:11.5px;">结局体变：${h.endRelation.relation}（${h.endRelation.verdict}）</small>
+        <div class="hex-cta-bar" style="padding:10px 0 0;background:transparent;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;width:100%;">
+            ${state.currentChart
+              ? `<button type="button" class="btn btn-sun btn-sm" style="flex:1;" id="btnCastToDeepSeekLetter">✨ 让 DeepSeek 深度解读这一卦</button>
+                 <button type="button" class="btn btn-sun-outline btn-sm" id="btnAskAiWithHex">💬 继续追问 AI</button>`
+              : `<button type="button" class="btn btn-sun-outline btn-sm" id="btnHexToInput">填一下生日，结合个人情况更准 ↓</button>`}
+          </div>
         </div>
       </div>
 
-      <div class="hex-explain-grid">
-        <div class="hex-explain-tile is-highlight">
-          <h4>🎯 一句话看懂现状（${h.tiYong.relation} · ${h.tiYong.verdict}）</h4>
-          <p>${h.ben.plainMeaning} ${h.tiYong.explain}</p>
-        </div>
-        <div class="hex-explain-tile">
-          <h4>💡 鲜明生活例子（一看就懂）</h4>
-          <p>${h.ben.vividExample} 往后演进到「${h.bian.name}」：${h.bian.vividExample}</p>
-        </div>
-        <div class="hex-explain-tile is-highlight">
-          <h4>☀ 命卦合参（八字 × 易经）：${bundle.syncTag}</h4>
-          <p>${bundle.syncSummary.replace(/\*\*/g, '')}</p>
-        </div>
-        <div class="hex-explain-tile">
-          <h4>🌿 道家稳心心法</h4>
-          <p>${h.ben.daoQuote}</p>
-        </div>
-      </div>
+      <details class="pro-fold-box">
+        <summary>📖 展开看专业卦象依据（本卦 ${h.ben.name} · 互卦 ${h.hu.name} · 变卦 ${h.bian.name}） ▾</summary>
+        <div class="pro-fold-inner">
+          <div class="hex-trio-grid">
+            <div class="hex-visual-card is-primary">
+              <span class="hex-role-tag">本卦 · 眼下现状</span>
+              ${renderHexLinesHtml(h.ben.lines, h.movingLine)}
+              <div class="hex-name">${h.ben.name}</div>
+              <div class="hex-sub">${h.ben.upper.nature}${h.ben.lower.nature} · ${h.ben.headline}</div>
+              <small style="color:var(--ink-muted);font-size:11.5px;">第 ${h.movingLine} 爻发动（${h.movingLineName}）</small>
+            </div>
+            <div class="hex-visual-card">
+              <span class="hex-role-tag">互卦 · 暗线过程</span>
+              ${renderHexLinesHtml(h.hu.lines, 0)}
+              <div class="hex-name">${h.hu.name}</div>
+              <div class="hex-sub">${h.hu.headline}</div>
+              <small style="color:var(--ink-muted);font-size:11.5px;">中途容易出现的隐藏细节</small>
+            </div>
+            <div class="hex-visual-card">
+              <span class="hex-role-tag">变卦 · 趋势结局</span>
+              ${renderHexLinesHtml(h.bian.lines, 0)}
+              <div class="hex-name">${h.bian.name}</div>
+              <div class="hex-sub">${h.bian.headline}</div>
+              <small style="color:var(--ink-muted);font-size:11.5px;">结局体变：${h.endRelation.relation}（${h.endRelation.verdict}）</small>
+            </div>
+          </div>
 
-      <div class="hex-cta-bar">
-        <span>起卦依据：${h.methodLabel}${h.question ? ` ｜ 所问：${escapeHtml(h.question)}` : ''}</span>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          ${state.currentChart
-            ? `<button type="button" class="btn btn-sun-outline btn-sm" id="btnScrollIchingLetter">✉ 查看下方《命卦决策信》</button>
-               <button type="button" class="btn btn-sun btn-sm" id="btnCastToDeepSeekLetter">✨ DeepSeek 深度精写决策信</button>
-               <button type="button" class="btn btn-soft btn-sm" id="btnAskAiWithHex">💬 带着这一卦问 AI →</button>`
-            : `<button type="button" class="btn btn-sun-outline btn-sm" id="btnHexToInput">往下填生辰，升级「八字 × 易经」命卦合参 ↓</button>`}
+          <div class="hex-explain-grid">
+            <div class="hex-explain-tile is-highlight">
+              <h4>🎯 体用生克（${h.tiYong.relation} · ${h.tiYong.verdict}）</h4>
+              <p>${h.tiYong.explain}</p>
+            </div>
+            <div class="hex-explain-tile is-highlight">
+              <h4>☀ 命卦合参：${bundle.syncTag}</h4>
+              <p>${bundle.syncSummary.replace(/\*\*/g, '')}</p>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--ink-muted);">起卦方式：${h.methodLabel}${h.question ? ` ｜ 所问：${escapeHtml(h.question)}` : ''}</div>
         </div>
-      </div>
+      </details>
     `;
   }
 
@@ -2270,17 +2411,17 @@
     el.apiKey.value = cfg.apiKey || '';
 
     if (cfg.apiKey && cfg.baseUrl && cfg.model) {
-      el.aiModeBadge.textContent = `✨ 自定义大模型：${cfg.model}`;
+      el.aiModeBadge.textContent = `✨ 已连大模型：${cfg.model}`;
       el.aiModeBadge.classList.add('is-llm');
       el.accessCodeBar.classList.add('hidden');
       if (el.llmGentleHint) el.llmGentleHint.classList.add('hidden');
     } else if (state.hostedAi.enabled) {
-      el.aiModeBadge.textContent = `✨ 和光 AI 已就绪（${state.hostedAi.defaultModel} · 免配置）`;
+      el.aiModeBadge.textContent = `✨ 云端 DeepSeek 已就绪`;
       el.aiModeBadge.classList.add('is-llm');
       el.accessCodeBar.classList.toggle('hidden', !state.hostedAi.needCode);
       if (el.llmGentleHint) el.llmGentleHint.classList.add('hidden');
     } else {
-      el.aiModeBadge.textContent = '☀ 内置专项顾问（免费离线）';
+      el.aiModeBadge.textContent = '☀ 和光基础问答';
       el.aiModeBadge.classList.remove('is-llm');
       el.accessCodeBar.classList.add('hidden');
       if (el.llmGentleHint) el.llmGentleHint.classList.remove('hidden');
@@ -2837,27 +2978,21 @@
   function renderPersonASummary(chart) {
     if (!chart) {
       el.pairPersonASummary.innerHTML = `
-        <div style="font-size:14px;color:#545C68;padding:18px 0;">
-          尚未填写甲方出生信息。<br/>请先在「个人命盘与流年」页填写你的生辰并生成星图，甲方信息会自动同步到这里。
+        <div style="font-size:13.5px;color:var(--ink-sub);padding:12px 0;">
+          请先填写你的出生信息，系统会自动同步到这里。
         </div>
       `;
       return;
     }
-    const p = chart.pillars;
+    const sexPlain = chart.input.gender === 'male' ? '男生' : '女生';
     el.pairPersonASummary.innerHTML = `
-      <div class="person-a-name">${escapeHtml(chart.input.name)} · ${chart.genderLabel}</div>
-      <div style="font-size:12.5px;color:#6E5245;">
-        ${chart.lunarText}<br/>真太阳时：<strong>${chart.tstInfo.tstTimeOnly}</strong> · ${chart.analysis.patternName}
+      <div class="person-a-name">${escapeHtml(chart.input.name)} · ${sexPlain}</div>
+      <div style="font-size:13px;color:var(--ink-sub);line-height:1.65;">
+        ${escapeHtml(chart.lunarText)}<br/>
+        出生地：${escapeHtml(chart.input.cityName)}
       </div>
-      <div class="mini-pillars-row">
-        ${[p.year, p.month, p.day, p.hour]
-          .map((x) => `<div class="mini-pillar"><small>${x.name}</small><strong>${x.text}</strong></div>`)
-          .join('')}
-      </div>
-      <div class="fav-row" style="margin-top:auto;">
-        <span style="font-size:12px;font-weight:700;color:#6E5245;">喜用：</span>
-        ${chart.analysis.favorable.map((f) => `<span class="fav-tag good">${f}</span>`).join('')}
-        <span style="font-size:12px;color:#9C7D6E;margin-left:auto;">${chart.analysis.strengthLevel}</span>
+      <div style="font-size:12.5px;color:var(--blue-main);background:var(--blue-mist);padding:9px 12px;border-radius:12px;margin-top:6px;">
+        🔋 你的日常充电法：${escapeHtml(getRechargePlainText(chart.analysis.favorable))}
       </div>
     `;
   }
@@ -3402,12 +3537,19 @@
     el.btnResetSingle.addEventListener('click', resetSingleForm);
     el.btnResetPairB.addEventListener('click', resetPairFormB);
 
-    if (el.btnEditProfile) {
-      el.btnEditProfile.addEventListener('click', () => {
-        state.isEditingIntake = true;
-        closeAiDrawer();
-        updateVisibilityStates();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+    const openEditIntake = () => {
+      state.isEditingIntake = true;
+      closeAiDrawer();
+      updateVisibilityStates();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    if (el.btnEditProfile) el.btnEditProfile.addEventListener('click', openEditIntake);
+    if (el.btnMobileEditProfile) el.btnMobileEditProfile.addEventListener('click', openEditIntake);
+    if (el.btnTimeUnknown) {
+      el.btnTimeUnknown.addEventListener('click', () => {
+        el.inputHour.value = 12;
+        el.inputMinute.value = 0;
+        showToast('已按中午 12:00 估算，不影响整体节奏判断 ☀');
       });
     }
     if (el.btnCancelEdit) {
@@ -3580,13 +3722,15 @@
       });
     }
 
-    // 首屏道家养气卡内部快捷跳转
+    // 首屏日签卡内部快捷跳转（生成日签海报 / 展开挑好日子）
     if (el.daoFrontBody) {
       el.daoFrontBody.addEventListener('click', (e) => {
         if (e.target.closest('#btnFrontToInput')) {
           state.isEditingIntake = true;
           updateVisibilityStates();
           el.inputYear.focus();
+        } else if (e.target.closest('#btnFrontExportPoster')) {
+          if (el.btnExportCard) el.btnExportCard.click();
         } else if (e.target.closest('#btnFrontToAlmanac')) {
           toggleAlmanacDrawer(true);
           const alm = document.getElementById('secAlmanac');
